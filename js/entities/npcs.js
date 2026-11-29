@@ -270,7 +270,7 @@ export class NPCManager {
       // la nuit, une partie des passants rentre chez eux
       const hide = (n.kind === 'walker' && night && (n.id.charCodeAt(n.id.length - 1) % 3 !== 0)) || (n.kind === 'kid' && (hour < 7 || hour > 18.5)) || (n.student && (hour < 6.5 || hour > 18));
       if (n.kind !== 'named' && n.kind !== 'piepie' && hide !== n.hidden) { if (!hide || dP > 30) n.hidden = hide; }
-      const vis = !n.hidden && dCam < (G.settings.quality === 'low' ? 45 : 65);
+      const vis = !n.hidden && dCam < (G.QUALITY?.[G.settings.quality]?.npc || 65);
       n.visible = vis; n.group.visible = vis;
       if (n.knocked > 0) { n.knocked -= dt; if (vis) n.char.animate(dt, 0, false, 'fallen'); continue; }
       // dans le bus : la position est gérée par le système de bus (city.js)

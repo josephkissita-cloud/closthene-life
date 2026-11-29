@@ -39,7 +39,7 @@ export class SkySystem {
   }
 
   setShadowQuality(q) {
-    const s = q === 'high' ? 2048 : 1024;
+    const s = G.QUALITY?.[q]?.shadow || (q === 'high' ? 2048 : 1024);
     this.sun.castShadow = q !== 'low';
     this.sun.shadow.mapSize.set(s, s);
     if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
@@ -80,7 +80,7 @@ export class SkySystem {
     const fogDay = new THREE.Color(0xd6dfe6).lerp(new THREE.Color(0xe7b48a), golden * 0.7).lerp(new THREE.Color(0x8e959c), this.cloud * 0.8);
     const fogNight = new THREE.Color(0x0d1320);
     this.fog.color.copy(fogNight).lerp(fogDay, day);
-    this.fog.near = lerp(70, 25, this.rainAmt); this.fog.far = lerp(G.settings?.quality === 'low' ? 170 : 260, 120, this.rainAmt);
+    this.fog.near = lerp(70, 25, this.rainAmt); this.fog.far = lerp(G.QUALITY?.[G.settings?.quality]?.fog || 260, 120, this.rainAmt);
     if (this.scene.background !== null) this.scene.background = null;
     // étoiles & lune
     this.stars.material.opacity = clamp(1 - day * 1.6, 0, 1) * (1 - this.cloud);

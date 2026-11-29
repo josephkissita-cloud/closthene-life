@@ -5,6 +5,7 @@ import { G, fmt, fmtTime, DAYS, clamp } from '../core/G.js';
 import { autosave } from '../core/state.js';
 import { ITEMS, SHOPS, CLOTHES, HAIRCUTS } from '../systems/economy.js';
 import { HAIR_COLORS, BEARDS } from '../entities/character.js';
+import { coverFor } from '../systems/music.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER = { clair: 'Soleil', nuageux: 'Nuageux', pluie: 'Pluie' };
@@ -12,6 +13,20 @@ const WEATHER = { clair: 'Soleil', nuageux: 'Nuageux', pluie: 'Pluie' };
 export class UI {
   constructor() {
     G.ui = this;
+    // autoradio de la voiture : chaque bouton agit réellement sur G.music
+    this.carRadio = $('car-radio');
+    this.carRadio.querySelectorAll('[data-cr]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation(); G.audio?.click(); const M = G.music, S = M.S, k = b.dataset.cr;
+      const live = S.on && S.out === 'car';
+      if (k === 'power') M.carRadio();
+      else if (!live && k !== 'list') M.carRadio(true);
+      else if (k === 'prevst') M.nextStation(-1); else if (k === 'nextst') M.nextStation(1);
+      else if (k === 'toggle') M.toggle(); else if (k === 'next') M.next(1);
+      else if (k === 'vdown') M.setVol(S.vol - 0.1); else if (k === 'vup') M.setVol(S.vol + 0.1);
+      else if (k === 'mute') M.mute();
+      if (k === 'list') G.phone.open('music');
+      this.updateCarRadio();
+    }));
     this.moneyEl = $('hud-money'); this.dayEl = $('hud-day'); this.timeEl = $('hud-time'); this.weatherEl = $('hud-weather');
     this.needEls = {}; document.querySelectorAll('.need').forEach((e) => (this.needEls[e.dataset.need] = e));
     this.mm = $('minimap'); this.mctx = this.mm.getContext('2d');
@@ -64,7 +79,28 @@ export class UI {
     c.classList.remove('hidden'); G.audio?.success();
     clearTimeout(this._ccT); this._ccT = setTimeout(() => c.classList.add('hidden'), 3600);
   }
+  updateCarRadio() {
+    const el = this.carRadio; if (!el || !G.music) return;
+    const m = G.vehicles?.driving, show = !!(m && m.kind === 'car' && G.started);
+    el.classList.toggle('hidden', !show); if (!show) return;
+    const M = G.music, S = M.S, live = S.on && S.out === 'car' && M.cur;
+    el.classList.toggle('on', !!live);
+    $('cr-st').textContent = live ? M.station().name : 'Radio éteinte';
+    $('cr-tr').textContent = live ? (M.paused ? 'En pause — ' : '') + M.cur.title + ' · ' + M.cur.artist : 'Touche ⏻ ou R pour allumer';
+    const img = $('cr-cover'); const src = live ? coverFor(M.cur.user ? { ...M.cur, station: 'mine' } : M.cur) : ''; if (img.dataset.src !== src) { img.dataset.src = src; img.src = src || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; }
+    $('cr-vol').textContent = S.mute ? '0' : Math.round(S.vol * 100);
+    $('cr-play').textContent = live && !M.paused ? '❚❚' : '▶';
+    $('cr-mute').classList.toggle('on', !!S.mute);
+  }
+  nowPlaying(tr, st) {
+    const el = $('now-playing'); if (!el || !tr) return;
+    el.querySelector('img').src = coverFor(tr.user ? { ...tr, station: 'mine' } : tr);
+    el.querySelector('small').textContent = st.name + ' · ' + G.music.outName();
+    el.querySelector('b').textContent = tr.title; el.querySelector('em').textContent = tr.artist;
+    el.classList.remove('hidden'); clearTimeout(this._npT); this._npT = setTimeout(() => el.classList.add('hidden'), 4000);
+  }
   bubble(npc, text, dur = 3) {
+    if (text && npc?.pos && G.player && !npc.fixed && G.music && npc.pos.distanceTo?.(G.player.pos) < 9 && !this.bubbles.get(npc)) G.music.babble(0.35 * (1 - npc.pos.distanceTo(G.player.pos) / 9), 3 + Math.min(5, Math.floor(text.length / 12)));
     let b = this.bubbles.get(npc);
     if (!text) { if (b) { b.el.remove(); this.bubbles.delete(npc); } return; }
     if (!b) { const el = document.createElement('div'); el.className = 'bubble'; this.bubblesEl.appendChild(el); b = { el }; this.bubbles.set(npc, b); }

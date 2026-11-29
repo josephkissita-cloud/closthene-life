@@ -338,3 +338,134 @@ table.tt tr.today td{background:rgba(242,193,78,.16)}
   body.driving #prompt{bottom:calc(84px + var(--safe-b))}
   .dp-top{bottom:calc(100px + var(--safe-b))}
 }
+
+/* ================================================================
+   Phase 3 — Musique & radio, paysage uniquement, application Android
+   ================================================================ */
+/* Splash cinématique */
+#loading{background:#0d0907;overflow:hidden}
+.splash-art{position:absolute;inset:0;background:url('../icons/keyart.jpg') center/cover no-repeat;animation:splashZoom 9s ease-out forwards;opacity:.9}
+.splash-art::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,9,7,.94) 0%,rgba(13,9,7,.7) 38%,rgba(13,9,7,.05) 70%),linear-gradient(0deg,rgba(13,9,7,.85),transparent 40%)}
+@keyframes splashZoom{from{transform:scale(1.12)}to{transform:scale(1)}}
+#loading .load-inner{position:relative;margin-right:auto;margin-left:clamp(24px,7vw,90px);text-align:left;width:min(420px,46vw);animation:splashIn 1.2s ease-out both}
+@keyframes splashIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.splash-sub{color:#f2d6b8;letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin-top:10px}
+#loading .brand b{padding-left:0}
+
+/* Portrait interdit : écran "tourne ton téléphone" */
+#rotate{display:none;position:fixed;inset:0;z-index:200;background:#120d0a;color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:12px}
+#rotate svg{width:90px;height:90px;fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round;animation:rot 2.2s ease-in-out infinite}
+#rotate b{font-family:var(--font-display);font-size:26px}
+#rotate p{color:#d8c4b0;max-width:300px;font-size:15px}
+@keyframes rot{0%,20%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+body.portrait #rotate{display:flex}
+@media (orientation:portrait) and (pointer:coarse){ #rotate{display:flex} }
+
+/* Autoradio */
+#car-radio{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));padding:6px 8px;display:flex;flex-direction:column;gap:5px;pointer-events:auto;width:max-content;max-width:min(420px,46vw);background:rgba(14,10,8,.82)}
+#car-radio .cr-info{display:flex;align-items:center;gap:8px;min-width:0}
+#car-radio img{width:30px;height:30px;border-radius:5px;object-fit:cover;background:#222;flex:none}
+#car-radio .cr-info span{display:flex;flex-direction:column;min-width:0}
+#car-radio .cr-info b{font-size:12px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#car-radio .cr-info small{font-size:11px;color:#e8dccf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+#car-radio .cr-btns{display:flex;gap:4px;align-items:center}
+#car-radio .cr-btns button{min-width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:13px;font-weight:700;padding:0 6px}
+#car-radio .cr-btns button:active{background:rgba(242,193,78,.35)}
+#car-radio .cr-btns button.on{background:rgba(229,72,77,.5)}
+#car-radio.on [data-cr=power]{background:rgba(47,179,107,.55)}
+#car-radio #cr-vol{font-size:11px;min-width:22px;text-align:center;font-variant-numeric:tabular-nums;color:#ddd}
+body:not(.driving) #car-radio{display:none}
+
+/* Notification de lecture */
+#now-playing{position:absolute;right:calc(14px + var(--safe-r));top:calc(178px + var(--safe-t));display:flex;gap:8px;align-items:center;background:rgba(14,10,8,.85);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:6px 10px 6px 6px;max-width:240px;animation:npIn .3s ease-out}
+#now-playing img{width:40px;height:40px;border-radius:7px}
+#now-playing span{display:flex;flex-direction:column;min-width:0}
+#now-playing small{font-size:10px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now-playing b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now-playing em{font-size:11px;font-style:normal;color:#d8c4b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes npIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+
+/* Application Musique */
+.app[data-app=music] i{background:linear-gradient(135deg,#e5484d,#7a2a8a)}
+.mp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.mp-now{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.mp-cover{width:96px;height:96px;border-radius:12px;box-shadow:0 8px 18px rgba(0,0,0,.45);flex:none}
+.mp-meta{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
+.mp-meta small{font-size:11px;color:var(--gold)}
+.mp-meta b{font-size:17px;line-height:1.15}
+.mp-meta span{font-size:13px;color:#eadccd}
+.mp-meta em{font-size:10px;font-style:normal;color:#b9a796}
+.mp-prog{height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin:6px 0 2px;overflow:hidden}
+.mp-prog i{display:block;height:100%;background:var(--gold)}
+.mp-ctl,.mp-vol,.mp-chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.mp-vol input{flex:1;min-width:80px}
+.mp-list{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.mp-row{display:grid;grid-template-columns:22px 1fr auto auto auto;gap:6px;align-items:center;text-align:left;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.06);font-size:13px}
+.mp-row small{color:#cdbba9;font-size:11px}
+.mp-row.on{background:rgba(242,193,78,.22);outline:1px solid rgba(242,193,78,.5)}
+.mp-row span{color:#a89482;font-size:11px}
+.mp-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.mp-sta{text-align:left;padding:10px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--b));display:flex;flex-direction:column;gap:3px;min-height:64px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.mp-sta b{font-size:14px}.mp-sta small{font-size:11px;opacity:.92}
+.mp-sta.on{outline:2px solid #fff}
+.mp-real{display:flex;flex-direction:column;gap:6px}
+.mp-art{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.06);flex-wrap:wrap}
+.mp-art b{font-size:13px}.mp-art span{display:flex;gap:4px;flex-wrap:wrap}
+.mp-art a.chip{text-decoration:none;font-size:11px}
+.mp-imp{display:inline-flex;margin-bottom:10px;cursor:pointer}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.inst ol{padding-left:20px;margin:6px 0 10px;display:flex;flex-direction:column;gap:4px}
+.inst a{color:var(--gold)}
+body.app-installed [data-install]{display:none}
+
+/* Paysage (téléphone couché) : téléphone horizontal, menus compacts, rien de coupé */
+@media (orientation:landscape) and (max-height:520px){
+  .phone-frame{width:min(720px,calc(100vw - 40px - var(--safe-l) - var(--safe-r)));height:calc(100vh - 24px);border-radius:26px;padding:8px 12px 8px}
+  .phone-status{padding:0 10px 4px}
+  .phone-screen{border-radius:18px;padding:10px 14px}
+  .phone-home{display:none}
+  .apps{grid-template-columns:repeat(7,1fr);gap:10px 6px}
+  .app i{width:46px;height:46px;border-radius:13px}
+  .app i svg{width:23px;height:23px}
+  .app{font-size:11px}
+  .ph-clock{display:flex;align-items:baseline;gap:12px;justify-content:center;margin:2px 0 10px}
+  .ph-clock b{font-size:34px;display:inline}
+  .ph-title{margin-bottom:8px}
+  .mp-now{gap:10px}
+  .mp-cover{width:74px;height:74px}
+  .mp-list{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .modal-box{width:min(760px,100%);max-height:calc(100vh - 16px);padding:12px 14px}
+  #modal,#bigmap{padding:8px calc(8px + var(--safe-r)) 8px calc(8px + var(--safe-l))}
+  .menu-panel{max-width:520px}
+  .brand.big span{font-size:clamp(36px,8vh,64px)}
+  .menu-buttons{gap:7px}
+  #menu .menu-buttons .btn{padding-top:9px;padding-bottom:9px}
+  .creator-panel{top:8px;bottom:8px;padding:14px}
+  #now-playing{top:calc(150px + var(--safe-t));max-width:210px}
+  #car-radio{bottom:calc(64px + var(--safe-b))}
+}
+@media (orientation:landscape) and (max-height:400px){
+  #car-radio{bottom:calc(58px + var(--safe-b));max-width:44vw}
+  #car-radio .cr-btns button{min-width:27px;height:27px;font-size:12px;padding:0 4px}
+  #car-radio img{display:none}
+  .apps{grid-template-columns:repeat(7,1fr)}
+}
+#loading.fadeout{opacity:0;transition:opacity .6s ease}
+.mp-art a.chip{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;color:#fff}
+@media (orientation:landscape) and (max-height:520px){
+  #menu .menu-panel{max-width:none;padding-right:16px}
+  #menu .brand.big span{font-size:clamp(34px,10vh,56px)}
+  #menu .brand.big b{font-size:clamp(18px,5vh,30px)}
+  #menu .tagline{margin:8px 0 14px;font-size:12px}
+  #menu .menu-buttons{display:grid;grid-template-columns:1fr 1fr;width:min(520px,62vw);gap:8px}
+  #menu .menu-buttons .btn{min-height:40px;padding:8px 14px}
+  #menu .menu-foot{margin-top:12px}
+  body.driving #car-radio{bottom:calc(104px + var(--safe-b))}
+}
+@media (orientation:landscape) and (max-height:400px){
+  body.driving #car-radio{bottom:calc(102px + var(--safe-b))}
+}
+@media (orientation:landscape) and (max-width:880px){
+  body.driving #car-radio{left:calc(258px + var(--safe-l));transform:none;max-width:calc(100vw - 258px - 190px - var(--safe-l) - var(--safe-r))}
+}
+body.driving #now-playing{display:none}

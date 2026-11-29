@@ -1,4 +1,4 @@
-# CLOSTHÈNE LIFE — MY REAL LIFE (Phase 2)
+# CLOSTHENE LIFE — MY REAL LIFE (Phase 3)
 
 Jeu 3D de simulation de vie à la troisième personne, en HTML5, JavaScript et Three.js (r170, inclus dans `lib/`). Le joueur incarne Closthène, un étudiant sans argent qui vit chez ses parents à Massina, à Brazzaville.
 
@@ -47,7 +47,7 @@ js/ui/ui.js, phone.js, map.js, menus.js   HUD, téléphone, carte du monde, menu
 - Android : joystick à gauche, boutons COURIR, SAUTER, MONTER/DESCENDRE et AGIR à droite, glisser sur l'écran pour tourner la caméra, pincer pour zoomer, double-tap pour replacer la caméra derrière Closthène et bouton VUE pour passer de la vue proche (épaule) à normale ou large.
 
 ## Sauvegarde
-La partie est sauvegardée automatiquement en mémoire de session (toutes les 45 s et à chaque événement important). Pour la conserver d'une visite à l'autre, utilisez Téléphone > Sauvegarde pour copier un code ou télécharger un fichier .json, puis Continuer > Charger. Le stockage localStorage n'est pas utilisé, car il est bloqué dans l'environnement de publication. On pourra l'activer facilement en auto-hébergement, dans `js/core/state.js`.
+La partie est sauvegardée automatiquement (toutes les 45 s, à chaque événement important, et quand l'application passe en arrière-plan ou se ferme) dans le stockage local du téléphone (`localStorage`). Le bouton « Continuer » du menu reprend la partie. Dans l'application installée (PWA ou APK) la sauvegarde survit à la fermeture. Si le navigateur bloque le stockage (aperçu intégré), la sauvegarde reste en mémoire de session ; le code CL1-… et le fichier .json (Téléphone > Sauvegarde) servent à transférer une partie.
 
 ## Phases suivantes
 Phase 2 : emplois et progression. Phase 3 : véhicules et garage. Phase 4 : immobilier. Phase 5 : entreprises. Phase 6 : relations et famille.
@@ -64,3 +64,32 @@ Phase 2 : emplois et progression. Phase 3 : véhicules et garage. Phase 4 : immo
 
 ## Pas encore développé (phases suivantes)
 Trains, voyage en France (chapitre 2), autres quartiers de Brazzaville, métier de taxi, examens officiels. Rien de tout cela n'est affiché comme disponible dans le jeu.
+
+## Phase 3 — Musique, radio, paysage, application Android
+
+### Musique et radio (fonctionnel)
+- 12 stations : Massina FM (radio congolaise fictive avec animateur à synthèse vocale), Congo Hits, Rumba Éternelle, Afrobeat 242, Amapiano Club, Rap Français, US Rap, Hip-Hop Classique, R&B Love, Gospel Louange, International, Ma musique.
+- Les morceaux des stations sont des **créations originales** générées en temps réel par le jeu (WebAudio : basse, guitares, percussions, accords et mélodie selon le style). Les titres et artistes de ces stations sont fictifs et indiqués « Création originale CLOSTHENE LIFE ».
+- **Vrais artistes** (Fally Ipupa, Koffi Olomidé, Ferre Gola, Dadju, Gims, Ninho, SDM, Himra, Burna Boy, Wizkid, Davido, Rema, Aya Nakamura, The Weeknd, Drake, Travis Scott) : le jeu n'a aucune licence pour diffuser leurs chansons et n'en contient aucune. L'onglet « Vrais artistes » ouvre leurs pages sur les services officiels (Spotify, YouTube Music, Deezer).
+- **Ma musique** : importe tes propres fichiers audio (MP3, M4A, OGG, WAV…), stockés sur l'appareil (IndexedDB) et jouables partout dans le jeu.
+- Lecteur (Téléphone > Musique) : pochette, titre, artiste, progression, lecture/pause, précédent/suivant, station précédente/suivante, volume, muet, liste des morceaux, choix de la sortie.
+- Voiture : autoradio à l'écran (allumer, station, lecture/pause, morceau suivant, volume −/+, muet, liste) et bouton RADIO du pavé de conduite. Clavier : R radio, N station suivante, +/− volume. Le son est plus fort dans la voiture et se coupe quand on en descend (la station est mémorisée par voiture).
+- Maison : télévision (chaîne musicale, écran animé, ou « Regarder une émission »), enceintes Bluetooth du salon et poste radio de Maman dans la cuisine. Le son baisse avec la distance et est étouffé hors de la pièce.
+- Ambiance de la ville : musique des nganda, du marché, des boutiques, fête du samedi soir, chorale de l'église le dimanche, radios des taxis qui passent, circulation, klaxons, foule, conversations et vendeurs du marché.
+
+### Paysage uniquement
+- Le manifeste et l'APK imposent le paysage ; dans le navigateur, le jeu demande le plein écran et le verrouillage paysage au premier toucher, et un écran « Tourne ton téléphone » remplace le jeu en portrait (la partie se met en pause).
+- Interface adaptée au paysage : téléphone horizontal, menu principal sur deux colonnes, autoradio entre le volant et les pédales.
+
+### Graphismes
+- Quatre niveaux : Bas, Moyen, Élevé, Ultra (définition, ombres 0/1024/2048/4096, reflets du ciel en Élevé et Ultra, filtrage anisotrope, distance d'affichage de la foule et du brouillard).
+- Résolution adaptative : la définition baisse si le jeu descend sous 40 FPS, puis remonte.
+- Le style reste une 3D stylisée (low-poly) optimisée pour le téléphone ; ce n'est pas du photoréalisme.
+
+### Installer sur Android (HONOR)
+**Application web installable (PWA)** : ouvrir le lien du jeu dans Chrome → menu ⋮ → « Installer l'application » (ou « Ajouter à l'écran d'accueil »), ou bouton « Installer l'application » du menu. L'icône CLOSTHENE LIFE apparaît, le jeu s'ouvre en plein écran et en paysage. Après le premier chargement, le service worker (`sw.js`) garde tous les fichiers : le jeu fonctionne hors ligne.
+
+**APK** : télécharger `download/closthene-life.apk`, l'ouvrir, autoriser « Installer des applis inconnues » pour Chrome ou Fichiers (Paramètres > Sécurité sur HONOR), puis Installer. L'APK (Capacitor, signé en mode debug) contient tout le jeu : il fonctionne sans connexion, s'ouvre en paysage, plein écran immersif sans barre de navigation, écran toujours allumé.
+
+### Fichiers ajoutés
+`manifest.json`, `sw.js` (généré par `tools/build-sw.py` — à relancer après chaque modification), `icons/`, `fonts/` (polices locales pour le hors-ligne), `js/core/platform.js` (plein écran, paysage, installation), `js/systems/music.js`, `js/ui/musicapp.js`, `android/` (projet Capacitor pour reconstruire l'APK : `npx cap sync android && cd android && ./gradlew assembleDebug`).

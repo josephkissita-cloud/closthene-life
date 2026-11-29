@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#120d0a">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23d9622b%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2218%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22bold%22%3EC%3C/text%3E%3C/svg%3E">
-<title>Closthène Life — My Real Life</title>
-<link rel="preconnect" href="https://api.fontshare.com">
-<link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CLOSTHENE LIFE">
+<meta name="application-name" content="CLOSTHENE LIFE">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
+<meta name="full-screen" content="yes">
+<meta name="x5-fullscreen" content="true">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>CLOSTHENE LIFE — My Real Life</title>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">
 { "imports": { "three": "./lib/three.module.js", "three/addons/": "./lib/" } }
@@ -19,18 +28,27 @@
 
 <!-- ============ ÉCRAN DE CHARGEMENT ============ -->
 <div id="loading" class="screen">
+  <div class="splash-art"></div>
   <div class="load-inner">
-    <div class="brand"><span>CLOSTHÈNE</span><b>LIFE</b></div>
+    <div class="brand"><span>CLOSTHENE</span><b>LIFE</b></div>
+    <p class="splash-sub">MY REAL LIFE · Massina, Brazzaville</p>
     <div class="load-bar"><i id="load-fill"></i></div>
     <p id="load-text">Construction de Massina…</p>
   </div>
+</div>
+
+<!-- ============ PORTRAIT : tourner le téléphone ============ -->
+<div id="rotate">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="3"/><path d="M14 50a22 22 0 0 0 36 0M50 50l-1-7M50 50l-7-1"/></svg>
+  <b>Tourne ton téléphone</b>
+  <p>CLOSTHENE LIFE se joue uniquement à l'horizontal (mode paysage).</p>
 </div>
 
 <!-- ============ MENU PRINCIPAL ============ -->
 <div id="menu" class="screen hidden">
   <div class="menu-shade"></div>
   <div class="menu-panel">
-    <div class="brand big"><span>CLOSTHÈNE</span><b>LIFE</b></div>
+    <div class="brand big"><span>CLOSTHENE</span><b>LIFE</b></div>
     <p class="tagline">MY REAL LIFE · Massina, Brazzaville</p>
     <div class="menu-buttons">
       <button class="btn primary" data-act="new">Nouvelle partie</button>
@@ -38,8 +56,9 @@
       <button class="btn" data-act="load">Charger une sauvegarde</button>
       <button class="btn" data-act="settings">Paramètres</button>
       <button class="btn ghost" data-act="controls">Commandes</button>
+      <button class="btn ghost" data-install>Installer l'application</button>
     </div>
-    <p class="menu-foot">Version 0.1 — Phase 1 : Chapitre 1 « Ma vie à Massina »</p>
+    <p class="menu-foot">Version 0.3 — Musique et radio · Paysage · Application Android</p>
   </div>
 </div>
 
@@ -95,8 +114,24 @@
     <div class="dash-ind"><i id="ind-l">◀</i><i id="ind-lights">PHARES</i><i id="ind-r">▶</i></div>
     <div class="dash-speed"><b id="veh-speed">0</b><small>km/h</small><span id="veh-gear">N</span></div>
     <div class="veh-bars"><label>Essence</label><div><i id="veh-fuel"></i></div><label>État</label><div><i id="veh-cond"></i></div></div>
-    <p id="veh-keys" class="muted">Z/W accélérer · S frein / recul · Q/A D tourner · Espace frein à main · H klaxon · L phares · G/J clignotants · V vue · F descendre</p>
+    <p id="veh-keys" class="muted">Z/W accélérer · S frein / recul · Q/A D tourner · Espace frein à main · H klaxon · L phares · G/J clignotants · R radio · N station · +/− volume · V vue · F descendre</p>
   </div>
+  <div id="car-radio" class="game-panel hidden" aria-label="Autoradio">
+    <div class="cr-info"><img id="cr-cover" alt=""><span><b id="cr-st">Radio éteinte</b><small id="cr-tr">Touche ⏻ pour allumer</small></span></div>
+    <div class="cr-btns">
+      <button data-cr="power" aria-label="Allumer / éteindre la radio">⏻</button>
+      <button data-cr="prevst" aria-label="Station précédente">◀</button>
+      <button data-cr="nextst" aria-label="Station suivante">▶</button>
+      <button data-cr="toggle" id="cr-play" aria-label="Lecture / pause">⏯</button>
+      <button data-cr="next" aria-label="Morceau suivant">⏭</button>
+      <button data-cr="vdown" aria-label="Baisser le volume">−</button>
+      <span id="cr-vol">80</span>
+      <button data-cr="vup" aria-label="Monter le volume">+</button>
+      <button data-cr="mute" id="cr-mute" aria-label="Couper le son">M</button>
+      <button data-cr="list" aria-label="Liste des morceaux">☰</button>
+    </div>
+  </div>
+  <div id="now-playing" class="hidden"><img alt=""><span><small></small><b></b><em></em></span></div>
   <div id="prompt" class="hidden"><kbd>E</kbd> <span id="prompt-text"></span></div>
   <div id="toasts"></div>
   <div id="bubbles"></div>
@@ -131,6 +166,7 @@
       <button class="tbtn mini" data-key="lights">PHARES</button>
       <button class="tbtn mini" data-key="horn">KLAXON</button>
       <button class="tbtn mini" data-key="camview">VUE</button>
+      <button class="tbtn mini" data-key="radio">RADIO</button>
       <button class="tbtn mini exit" data-key="veh">SORTIR</button>
     </div>
   </div>

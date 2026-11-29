@@ -5,6 +5,7 @@ import { CONTACTS, OUTINGS, levelOf } from '../systems/social.js';
 import { FRIENDS, FAMILY } from '../entities/npcs.js';
 import { MAIN, SIDE } from '../systems/missions.js';
 import { ITEMS } from '../systems/economy.js';
+import { renderMusic, musicTick } from './musicapp.js';
 import { toCode, fromCode, downloadSave, autosave } from '../core/state.js';
 
 const ICON = {
@@ -20,9 +21,10 @@ const ICON = {
   photos: '<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6l2-3h4l2 3"/>',
   school: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/>',
   memories: '<path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-4 5 5 0 0 1 9 4c-2 4.5-9 9-9 9z"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
 };
-const APPS = [['calls', 'Appels'], ['sms', 'Messages'], ['photos', 'Photos'], ['school', 'École'], ['missions', 'Missions'], ['memories', 'Souvenirs'], ['bank', 'Banque'], ['map', 'GPS / Carte'], ['profile', 'Profil'], ['garage', 'Garage'], ['shop', 'Boutique'], ['save', 'Sauvegarde'], ['settings', 'Réglages']];
+const APPS = [['music', 'Musique'], ['calls', 'Appels'], ['sms', 'Messages'], ['photos', 'Photos'], ['school', 'École'], ['missions', 'Missions'], ['memories', 'Souvenirs'], ['bank', 'Banque'], ['map', 'GPS / Carte'], ['profile', 'Profil'], ['garage', 'Garage'], ['shop', 'Boutique'], ['save', 'Sauvegarde'], ['settings', 'Réglages']];
 const nm = (id) => G.npcs.byId[id]?.name || id;
 const avatar = (id) => { const n = G.npcs.byId[id], c = n?.def?.app?.topColor || n?.def?.app?.top || '#6a4a30'; return `<span class="av" style="background:${typeof c === 'string' ? c : '#6a4a30'}">${(nm(id)[0] || '?').toUpperCase()}</span>`; };
 const DELIVERY = [['pain', 150], ['eau', 50], ['sardines', 400], ['savon', 250], ['jus', 300], ['medicament', 1000]];
@@ -54,6 +56,7 @@ export class Phone {
   show(app) {
     this.app = app; const s = G.state;
     const SO = G.social;
+    if (app === 'music') { renderMusic(this); return; }
     if (app === 'calls') {
       const rows = CONTACTS.filter((id) => G.npcs.byId[id]).map((id) => { const st = SO.status(id), lv = levelOf(s.rel[id] || 0); return `<div class="contact">${avatar(id)}<div class="grow"><b>${nm(id)}</b><small>${FAMILY.includes(id) ? 'Famille' : FRIENDS.includes(id) ? 'Ami' : 'Quartier'} · ${lv.name} · ${st.ok ? 'disponible' : st.why === 'cours' ? 'en cours' : st.why === 'dort' ? 'dort' : 'indisponible'}</small></div><button class="btn sm" data-call="${id}">Appeler</button></div>`; }).join('');
       const hist = SO.S.calls.slice(0, 8).map((c) => `<div class="tx"><span>${nm(c.id)}<br><small class="muted">J${c.day} ${fmtTime(c.time)}</small></span><b class="${c.ok ? 'p' : 'n'}">${c.ok ? 'Appel' : 'Manqué'}</b></div>`).join('');
@@ -112,7 +115,7 @@ export class Phone {
         if (G.economy.spend(+x.dataset.p, 'Commande livrée : ' + ITEMS[id].name)) { G.ui.toast('Commande passée… le petit Bryan arrive dans 30 secondes.', 'good'); setTimeout(() => { G.economy.addItem(id, 1); G.ui.toast(`Livré : ${ITEMS[id].name} (dans ton inventaire)`, 'good'); G.audio?.pickup(); G.missions.event('item'); }, 30000); }
       }));
     } else if (app === 'save') {
-      const b = this.frame('Sauvegarde', `<p class="muted small">La partie est sauvegardée automatiquement pendant la session (toutes les 45 s et après chaque action importante). Pour la garder d'une session à l'autre, copie ce code ou télécharge le fichier.</p>
+      const b = this.frame('Sauvegarde', `<p class="muted small">La partie est sauvegardée automatiquement sur ton téléphone (toutes les 45 s, après chaque action importante et quand tu quittes l'application). Bouton « Continuer » du menu pour reprendre. Tu peux aussi copier ce code ou télécharger le fichier pour la transférer sur un autre appareil.</p>
         <textarea class="code" readonly>${toCode()}</textarea>
         <div class="row-end"><button class="btn sm" data-a="copy">Copier le code</button><button class="btn sm primary" data-a="dl">Télécharger (.json)</button></div>
         <p class="muted small">Charger une sauvegarde : colle un code ici.</p><textarea class="code" placeholder="CL1-…" data-in="1"></textarea>
@@ -155,5 +158,6 @@ export class Phone {
       SO.send(key, x.textContent, q); this.thread(key);
     }));
   }
-  refresh() { if (this.isOpen && this.app === 'thread') this.thread(this.cur); }
+  refresh() { if (!this.isOpen) return; if (this.app === 'thread') this.thread(this.cur); else if (this.app === 'music') { const sc = this.scr.querySelector('.ph-body')?.scrollTop || 0; renderMusic(this); const b = this.scr.querySelector('.ph-body'); if (b) b.scrollTop = sc; } }
+  musicTick() { musicTick(this); }
 }

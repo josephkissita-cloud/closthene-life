@@ -309,6 +309,11 @@ export function buildWorld(scene, T, quality = 'medium') {
   box(18.9, 1.0, 25.0, 0.9, 0.55, 0.08, M.paint, 0x111111);                           // TV
   W.tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.48), new THREE.MeshBasicMaterial({ color: 0x0a0a0a }));
   W.tvScreen.position.set(18.9, 1.0, 25.05); root.add(W.tvScreen);
+  // enceintes Bluetooth de part et d'autre de la télé + poste radio de Maman (cuisine de la cour)
+  for (const sx of [17.95, 19.85]) { box(sx, 0.45, 25.1, 0.32, 0.9, 0.3, M.paint, 0x161616, { collide: true }); box(sx, 0.62, 25.26, 0.2, 0.2, 0.02, M.metal, 0x3a3a3a); box(sx, 0.3, 25.26, 0.14, 0.14, 0.02, M.metal, 0x3a3a3a); }
+  W.spots.speakers = { x: 17.6, z: 26.0 };
+  box(15.45, 0.93, 39.75, 0.36, 0.2, 0.14, M.paint, 0x5a2a1a); box(15.45, 1.1, 39.75, 0.02, 0.18, 0.02, M.metal, 0x999999);
+  W.spots.radioMaman = { x: 15.6, z: 39.0 };
   box(14.0, 0.45, 33.9, 0.6, 0.9, 0.6, M.paint, 0x2a5aa0, { collide: true });         // jarre d'eau (fût)
   // chambre parents x[20,26] z[29.5,35]
   box(24.0, 0.25, 33.0, 1.6, 0.3, 2.0, M.wood, 0x6a4a30, { collide: true });

@@ -112,33 +112,7 @@ export class Audio {
     }
   }
 
-  // Musique : boucle inspirée de la rumba / du sebene congolais
-  startMusic() {
-    if (!this.ready || this.musicOn) return;
-    this.musicOn = true;
-    const bpm = 118, beat = 60 / bpm, step = beat / 4;
-    const chords = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [65, 69, 72]]; // I IV V IV
-    const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
-    let n = 0, next = this.ctx.currentTime + 0.1;
-    const pattern = [0, 2, 1, 2, 0, 2, 1, 2, 0, 1, 2, 1, 0, 2, 1, 2];
-    this._musicTimer = setInterval(() => {
-      if (!this.musicOn) return;
-      while (next < this.ctx.currentTime + 0.25) {
-        const bar = Math.floor(n / 16) % 4, s = n % 16, ch = chords[bar];
-        const when = next - this.ctx.currentTime;
-        // guitare solo (arpège aigu)
-        const note = ch[pattern[s]] + 12 + (s % 8 === 7 ? 2 : 0);
-        this.tone(midi(note), step * 1.6, 'triangle', 0.09, when, this.music);
-        // guitare rythmique
-        if (s % 4 === 2) ch.forEach((m) => this.tone(midi(m), step * 1.2, 'sawtooth', 0.012, when, this.music));
-        // basse
-        if (s === 0 || s === 6 || s === 10) this.tone(midi(ch[0] - 24 + (s === 6 ? 7 : 0)), step * 2.5, 'sine', 0.22, when, this.music);
-        // percussions : shaker + caisse
-        this.noise(0.03, 7000, s % 2 ? 0.02 : 0.035, when, this.music);
-        if (s === 4 || s === 12) this.noise(0.09, 1800, 0.07, when, this.music);
-        n++; next += step;
-      }
-    }, 60);
-  }
-  stopMusic() { this.musicOn = false; clearInterval(this._musicTimer); }
+  // Musique de fond : déléguée au système musical (js/systems/music.js)
+  startMusic() { if (!this.ready) return; this.musicOn = true; G.music?.setScore(true); }
+  stopMusic() { this.musicOn = false; G.music?.setScore(false); }
 }

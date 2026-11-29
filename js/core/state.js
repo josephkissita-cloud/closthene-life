@@ -33,7 +33,7 @@ export function newGameState(appearance) {
     missions: { main: 'ch1_m1', step: 0, data: {}, done: [], side: {} },
     jobs: { cooldowns: {} },
     vehicles: { moto: { owned: false, borrowed: false, x: 9.5, z: 22.5, h: Math.PI / 2, fuel: 35, cond: 92 }, cars: [] },
-    social: {}, school: {}, city: {},
+    social: {}, school: {}, city: {}, music: {},
     meals: { },
     coins: [],
     coinsDay: 0,
@@ -57,10 +57,17 @@ export function autosave(reason = '') {
   const json = snapshot();
   if (!json) return;
   sessionSlot = { json, at: Date.now(), reason };
+  // sauvegarde persistante (application installée, PWA, APK) : survit à la fermeture du jeu
+  try { localStorage.setItem(LS_KEY, JSON.stringify(sessionSlot)); } catch (e) { /* stockage indisponible : la session reste en mémoire */ }
   G.ui?.flashSave?.();
 }
-export function hasSessionSave() { return !!sessionSlot; }
-export function sessionSave() { return sessionSlot ? JSON.parse(sessionSlot.json) : null; }
+const LS_KEY = 'closthene-life-save-v1';
+function lsSlot() { try { const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+export function hasSessionSave() { return !!(sessionSlot || lsSlot()); }
+export function sessionSave() { const s = sessionSlot || lsSlot(); if (!s) return null; try { return validate(JSON.parse(s.json)); } catch (e) { return null; } }
+export function saveInfo() { const s = sessionSlot || lsSlot(); return s ? { at: s.at, reason: s.reason } : null; }
+export function loadSettings(def) { try { return { ...def, ...JSON.parse(localStorage.getItem('closthene-life-settings') || '{}') }; } catch (e) { return def; } }
+export function storeSettings(s) { try { localStorage.setItem('closthene-life-settings', JSON.stringify(s)); } catch (e) {} }
 
 export function toCode() {
   const json = snapshot() || (sessionSlot && sessionSlot.json);
@@ -80,7 +87,7 @@ export function validate(obj) {
   const base = newGameState(obj.appearance || {});
   // fusion douce pour compatibilité ascendante
   for (const k of Object.keys(base)) if (obj[k] === undefined) obj[k] = base[k];
-  for (const k of ['needs', 'stats', 'missions', 'jobs', 'vehicles', 'wardrobe', 'social', 'school', 'city']) obj[k] = { ...base[k], ...obj[k] };
+  for (const k of ['needs', 'stats', 'missions', 'jobs', 'vehicles', 'wardrobe', 'social', 'school', 'city', 'music']) obj[k] = { ...base[k], ...obj[k] };
   return obj;
 }
 

@@ -39,7 +39,7 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
       if (!this.keys[e.code]) {
-        const map = { KeyE: 'act', Space: 'jump', KeyF: 'veh', KeyP: 'phone', KeyM: 'map', KeyI: 'inventory', Escape: 'escape', KeyH: 'horn', KeyL: 'lights', KeyG: 'indL', KeyJ: 'indR', KeyK: 'hazard', KeyV: 'camview', KeyC: 'recenter', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4', Enter: 'act' };
+        const map = { KeyE: 'act', Space: 'jump', KeyF: 'veh', KeyP: 'phone', KeyM: 'map', KeyI: 'inventory', Escape: 'escape', KeyH: 'horn', KeyL: 'lights', KeyG: 'indL', KeyJ: 'indR', KeyK: 'hazard', KeyV: 'camview', KeyC: 'recenter', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4', Enter: 'act', KeyR: 'radio', KeyN: 'radioNext', Equal: 'volUp', NumpadAdd: 'volUp', Minus: 'volDown', NumpadSubtract: 'volDown' };
         if (map[e.code]) this.trigger(map[e.code]);
       }
       this.keys[e.code] = true;

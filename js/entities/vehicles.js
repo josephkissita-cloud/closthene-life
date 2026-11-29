@@ -227,6 +227,7 @@ export class Vehicles {
     if (v.kind === 'car') { v.mesh.add(this.beam); v.mesh.add(this.beamT); this.beam.position.set(0, 0.9, v.L / 2); this.beamT.position.set(0, 0, v.L / 2 + 12); this.beam.target = this.beamT; const h = G.state.time % 24; v.lights = h > 18.5 || h < 6.2; }
     G.missions?.event(v.kind === 'moto' ? 'moto:enter' : 'car:enter');
     document.body.classList.add('driving');
+    G.music?.onEnterCar(v);
     G.ui.toast(v.kind === 'car' ? 'Au volant. ◀ ▶ pour tourner, ACCÉL. / FREIN, VUE pour la vue cockpit.' : 'Sur la moto. ◀ ▶ pour tourner, ACCÉL. / FREIN.', '');
     return true;
   }
@@ -241,6 +242,7 @@ export class Vehicles {
     resolveCircle(G.world, p.pos, 0.3, 0);
     p.heading = m.heading; p.group.visible = true;
     G.audio?.setEngine(false);
+    G.music?.onExitCar(m);
     if (G.settings.camView === 'cockpit') G.settings.camView = 'normale';
     document.body.classList.remove('driving');
     if (G.state.vehicles.testDrive === m.id) { G.state.vehicles.testDrive = null; m.returnT = 1; G.ui.toast('Fin de l\'essai : M. Okombi ramène la voiture au parking.', ''); }
@@ -294,6 +296,10 @@ export class Vehicles {
     if (input.consume('indL')) m.ind = m.ind === -1 ? 0 : -1;
     if (input.consume('indR')) m.ind = m.ind === 1 ? 0 : 1;
     if (input.consume('hazard')) m.ind = m.ind === 2 ? 0 : 2;
+    if (input.consume('radio')) { if (car) G.music.carRadio(); else G.phone.show('music'); }
+    if (input.consume('radioNext')) { if (car && G.state.music?.out === 'car' && G.state.music.on) G.music.nextStation(1); else if (car) G.music.carRadio(true); }
+    if (input.consume('volUp')) G.music.setVol((G.state.music?.vol ?? 0.8) + 0.1);
+    if (input.consume('volDown')) G.music.setVol((G.state.music?.vol ?? 0.8) - 0.1);
     if (input.consume('horn')) { G.audio?.honk(); this._hornNpcs(m); }
     const broken = s.cond <= 0, maxS = m.maxS * (s.cond < 30 ? 0.6 : 1) * (broken ? 0 : 1);
     const v0 = m.speed;
