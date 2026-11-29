@@ -40,7 +40,7 @@ js/ui/ui.js, phone.js, map.js, menus.js   HUD, téléphone, carte du monde, menu
 - Téléphone : banque, missions, carte, SMS, profil, garage, boutique en ligne, sauvegarde et paramètres.
 
 ## Commandes
-- PC : ZQSD ou WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour agir, F pour monter ou descendre, souris pour la caméra, Tab pour le téléphone, M pour la carte, I pour l'inventaire, Échap pour la pause.
+- PC : ZQSD ou WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour agir, F pour monter ou descendre, souris pour la caméra, P pour le téléphone, H pour le klaxon, M pour la carte, I pour l'inventaire, Échap pour la pause.
 - Android : joystick à gauche, boutons COURIR, SAUTER, MONTER/DESCENDRE et AGIR à droite, glisser sur l'écran pour tourner la caméra.
 
 ## Sauvegarde
