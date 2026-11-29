@@ -13,6 +13,7 @@
 //   conversations des habitants.
 // =====================================================================
 import { G } from '../core/G.js';
+import { idbAll, idbPut, idbDel } from '../native/device.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -234,11 +235,6 @@ class Seq {
 // ---------------------------------------------------------------------
 // Stockage des fichiers importés (IndexedDB)
 // ---------------------------------------------------------------------
-const DB = 'closthene-music';
-function idb() { return new Promise((res, rej) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore('tracks', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
-async function idbAll() { try { const d = await idb(); return await new Promise((res) => { const r = d.transaction('tracks').objectStore('tracks').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }); } catch (e) { return []; } }
-async function idbPut(o) { const d = await idb(); return new Promise((res, rej) => { const tx = d.transaction('tracks', 'readwrite'); tx.objectStore('tracks').put(o); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
-async function idbDel(id) { const d = await idb(); return new Promise((res) => { const tx = d.transaction('tracks', 'readwrite'); tx.objectStore('tracks').delete(id); tx.oncomplete = res; }); }
 
 // ---------------------------------------------------------------------
 // Système principal

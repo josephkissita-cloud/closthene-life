@@ -93,3 +93,6 @@ Trains, voyage en France (chapitre 2), autres quartiers de Brazzaville, métier 
 
 ### Fichiers ajoutés
 `manifest.json`, `sw.js` (généré par `tools/build-sw.py` — à relancer après chaque modification), `icons/`, `fonts/` (polices locales pour le hors-ligne), `js/core/platform.js` (plein écran, paysage, installation), `js/systems/music.js`, `js/ui/musicapp.js`, `android/` (projet Capacitor pour reconstruire l'APK : `npx cap sync android && cd android && ./gradlew assembleDebug`).
+
+### Aperçu web et version complète
+L'aperçu publié (lien du jeu) interdit le stockage persistant et le plein écran : `tools/build-preview.py` en produit une copie où `js/native/device.js` est remplacé par `device.preview.js` (sauvegarde en mémoire + code CL1). L'APK et une PWA auto-hébergée (GitHub Pages, Netlify…) utilisent la version complète : sauvegarde persistante, musique importée conservée, plein écran.

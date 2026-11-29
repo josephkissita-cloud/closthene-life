@@ -2,6 +2,7 @@
 // La sauvegarde est automatique (toutes les 45 s et à chaque événement clé) dans un emplacement
 // de session, et peut être exportée/importée sous forme de code ou de fichier .json.
 import { G } from './G.js';
+import { kvGet, kvSet } from '../native/device.js';
 
 export const SAVE_VERSION = 1;
 
@@ -58,16 +59,16 @@ export function autosave(reason = '') {
   if (!json) return;
   sessionSlot = { json, at: Date.now(), reason };
   // sauvegarde persistante (application installée, PWA, APK) : survit à la fermeture du jeu
-  try { localStorage.setItem(LS_KEY, JSON.stringify(sessionSlot)); } catch (e) { /* stockage indisponible : la session reste en mémoire */ }
+  kvSet(LS_KEY, sessionSlot);
   G.ui?.flashSave?.();
 }
 const LS_KEY = 'closthene-life-save-v1';
-function lsSlot() { try { const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function lsSlot() { return kvGet(LS_KEY); }
 export function hasSessionSave() { return !!(sessionSlot || lsSlot()); }
 export function sessionSave() { const s = sessionSlot || lsSlot(); if (!s) return null; try { return validate(JSON.parse(s.json)); } catch (e) { return null; } }
 export function saveInfo() { const s = sessionSlot || lsSlot(); return s ? { at: s.at, reason: s.reason } : null; }
-export function loadSettings(def) { try { return { ...def, ...JSON.parse(localStorage.getItem('closthene-life-settings') || '{}') }; } catch (e) { return def; } }
-export function storeSettings(s) { try { localStorage.setItem('closthene-life-settings', JSON.stringify(s)); } catch (e) {} }
+export function loadSettings(def) { return { ...def, ...(kvGet('closthene-life-settings') || {}) }; }
+export function storeSettings(s) { kvSet('closthene-life-settings', s); }
 
 export function toCode() {
   const json = snapshot() || (sessionSlot && sessionSlot.json);

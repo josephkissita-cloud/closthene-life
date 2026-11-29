@@ -1,6 +1,6 @@
 // Service worker CLOSTHENE LIFE — généré par tools/build-sw.py (ne pas modifier à la main).
 // Met tout le jeu en cache au premier lancement : il fonctionne ensuite hors ligne.
-const VERSION = 'closthene-3c64902ade';
+const VERSION = 'closthene-ce6fb76bee';
 const FILES = [
 "./",
 "css/style.css",
@@ -29,6 +29,8 @@ const FILES = [
 "js/entities/player.js",
 "js/entities/vehicles.js",
 "js/main.js",
+"js/native/device.js",
+"js/native/device.preview.js",
 "js/systems/city.js",
 "js/systems/dialogues.js",
 "js/systems/economy.js",

@@ -1,6 +1,7 @@
 // Plateforme Android : plein écran immersif, verrouillage paysage, écran "tourne ton téléphone",
 // service worker (jeu hors ligne), invite d'installation de l'application.
 import { G } from './G.js';
+import { enterFullscreen, leaveFullscreen } from '../native/device.js';
 
 export class Platform {
   constructor() {
@@ -31,8 +32,7 @@ export class Platform {
   }
   async immersive() {
     try {
-      const el = document.documentElement;
-      if (!document.fullscreenElement && el.requestFullscreen && (G.input?.isTouch || this.standalone)) await el.requestFullscreen({ navigationUI: 'hide' });
+      if (G.input?.isTouch || this.standalone) await enterFullscreen();
     } catch (e) { /* refusé : on continue */ }
     try { await screen.orientation?.lock?.('landscape'); } catch (e) { /* pas supporté hors plein écran / ordinateur */ }
     this._portrait();
@@ -47,7 +47,7 @@ export class Platform {
   }
   quit() {
     if (this.native && window.Capacitor?.Plugins?.App) { window.Capacitor.Plugins.App.exitApp(); return; }
-    try { document.exitFullscreen?.(); } catch (e) {}
+    leaveFullscreen();
     G.ui?.toast?.('Partie sauvegardée. Tu peux fermer l\'application : elle reprendra ici.', 'good');
   }
 }
