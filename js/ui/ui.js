@@ -27,22 +27,30 @@ export class UI {
       e.stopPropagation(); G.audio?.click();
       const a = b.dataset.act;
       if (G.mode !== 'play' && a !== 'pause') return;
+      const menu = $('hud-menu');
+      if (a !== 'menu') menu.classList.add('hidden');
       if (a === 'phone') G.phone.open(); if (a === 'map') G.map.open(); if (a === 'inventory') this.openInventory(); if (a === 'pause') G.menus.pause();
+      if (a === 'menu') menu.classList.toggle('hidden');
+      if (a === 'camview') G.cam.cycleView();
+      if (a === 'needs') { this.needsOpen = !this.needsOpen; }
+      if (a === 'mission') { $('hud-mission').classList.toggle('open'); }
     }));
+    this.mm.addEventListener('click', (e) => { e.stopPropagation(); if (G.mode === 'play') G.map.open(); });
+    this.mm.style.pointerEvents = 'auto';
   }
 
   // ---------------------------------------------------------------- notifications
   toast(msg, type = '') {
     const t = document.createElement('div'); t.className = 'toast ' + type; t.textContent = msg;
     this.toastsEl.prepend(t);
-    while (this.toastsEl.children.length > 4) this.toastsEl.lastChild.remove();
+    while (this.toastsEl.children.length > 2) this.toastsEl.lastChild.remove();
     setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 400); }, 4200);
     this.lastToast = msg;
   }
   sms(from, text) {
     const s = G.state; s.messages.unshift({ from, text, day: s.day, time: +(s.time % 24).toFixed(2), unread: true });
     if (s.messages.length > 40) s.messages.length = 40;
-    G.audio?.phone(); this.toast(`Message de ${from} : ${text}`, '');
+    G.audio?.phone(); this.toast(`Message de ${from} : ${text}`, ''); try { G.social?.inbox(from, text); } catch (e) { console.warn(e); }
   }
   bumpMoney() { const m = this.moneyEl.parentElement; m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); }
   flashSave() { this.savedAt = performance.now(); }
@@ -165,10 +173,16 @@ export class UI {
     this.dayEl.textContent = `J${s.day} ${DAYS[(s.day - 1) % 7].slice(0, 3)}.`;
     this.timeEl.textContent = fmtTime(s.time);
     this.weatherEl.textContent = (this.savedAt && performance.now() - this.savedAt < 1500) ? 'Sauvegardé' : WEATHER[s.weather];
+    let warn = false;
     for (const [k, e] of Object.entries(this.needEls)) {
       const v = s.needs[k]; const i = e._i || (e._i = e.querySelector('i'));
-      i.style.width = v + '%'; e.classList.toggle('low', v < 20); e.classList.toggle('mid', v >= 20 && v < 45);
+      i.style.width = v + '%'; e.classList.toggle('low', v < 20); e.classList.toggle('mid', v >= 20 && v < 35);
+      if (v < 35) warn = true;
     }
+    // les besoins ne s'affichent que lorsqu'ils deviennent bas (ou si le joueur touche l'heure)
+    const ne = $('needs'); ne.classList.toggle('warn', warn); ne.classList.toggle('open', !!this.needsOpen);
+    const ub = $('phone-badge'), un = (G.social?.unread() || 0) + s.messages.filter((m) => m.unread).length;
+    if (this._un !== un) { this._un = un; ub.textContent = un > 9 ? '9+' : un; ub.classList.toggle('hidden', !un); }
     // mission
     const h = G.missions.hud();
     $('hud-mission-chapter').textContent = h.chapter; $('hud-mission-title').textContent = h.title; $('hud-mission-step').textContent = h.step;
@@ -178,9 +192,17 @@ export class UI {
     const t = G.missions.currentTarget, jt = G.jobs.target();
     $('hud-mission-dist').textContent = h.prog ? `${fmt(h.prog[0])} / ${fmt(h.prog[1])}` + (t ? ` · ${t.label} ${Math.round(G.missions.dist)} m` : '') : (t ? `${t.label} · ${Math.round(G.missions.dist)} m` : '');
     // véhicule
-    const V = G.vehicles;
-    this.vehHud.classList.toggle('hidden', !V.driving);
-    if (V.driving) { const ms = s.vehicles.moto; $('veh-speed').textContent = Math.round(Math.abs(V.moto.speed) * 3.6); $('veh-fuel').style.width = ms.fuel + '%'; $('veh-cond').style.width = ms.cond + '%'; }
+    const V = G.vehicles, D = V.driving;
+    this.vehHud.classList.toggle('hidden', !D);
+    $('hud-mission').classList.toggle('empty', !h.step || h.step === '—');
+    if (D) {
+      const st = V.st(D), blink = (V.blink % 0.8) < 0.4;
+      $('veh-speed').textContent = Math.round(Math.abs(D.speed) * 3.6); $('veh-fuel').style.width = st.fuel + '%'; $('veh-cond').style.width = st.cond + '%';
+      $('veh-fuel').style.background = st.fuel < 15 ? 'var(--danger)' : ''; $('veh-cond').style.background = st.cond < 30 ? 'var(--danger)' : '';
+      $('veh-gear').textContent = D.speed < -0.2 ? 'R' : D.speed > 0.2 ? 'D' : 'N';
+      $('ind-l').classList.toggle('on', (D.ind === -1 || D.ind === 2) && blink); $('ind-r').classList.toggle('on', (D.ind === 1 || D.ind === 2) && blink);
+      $('ind-lights').classList.toggle('on', !!D.lights); $('ind-lights').style.display = D.kind === 'car' ? '' : 'none';
+    }
     // bulles
     const cam = G.three.camera, W = innerWidth, H = innerHeight;
     for (const [npc, b] of this.bubbles) {
@@ -207,8 +229,8 @@ export class UI {
     }
     // pièces, moto, PNJ nommés
     c.fillStyle = '#f2c14e'; for (const k of G.state.coins) { c.beginPath(); c.arc(k.x, k.z, 0.9, 0, 7); c.fill(); }
-    const ms = G.state.vehicles.moto;
-    if ((ms.borrowed || ms.owned) && !G.vehicles.driving) { c.fillStyle = '#4aa3ff'; c.fillRect(G.vehicles.moto.pos.x - 1.5, G.vehicles.moto.pos.z - 1.5, 3, 3); }
+    for (const v of G.vehicles.drivables) if (G.vehicles.owned(v) && G.vehicles.driving !== v && !v.gone) { c.fillStyle = '#4aa3ff'; c.fillRect(v.pos.x - 1.5, v.pos.z - 1.5, 3, 3); }
+    for (const b of G.city?.buses || []) { c.fillStyle = '#f2c14e'; c.fillRect(b.x - 2.5, b.z - 1.2, 5, 2.4); }
     const gps = G.state.gps;
     c.restore();
     const dot = (x, z, col, r = 4, ring) => {

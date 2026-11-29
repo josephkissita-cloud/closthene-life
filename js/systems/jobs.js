@@ -111,33 +111,23 @@ export class Jobs {
     }
   }
   // ---------- cours au lycée ----------
-  attendClass() {
-    const s = G.state, h = s.time % 24, wd = ((s.day - 1) % 7) < 5;
-    if (!s.flags.enrolled) { G.ui.toast('Tu n\'es pas inscrit. Va voir le Directeur Nkounkou (5 000 FCFA).', 'bad'); return; }
-    if (!wd || h < 7 || h >= 16) { G.ui.toast('Pas de cours maintenant. Les cours ont lieu du lundi au vendredi, de 7h à 16h.', 'bad'); return; }
-    if (s.flags['cours' + s.day]) { G.ui.toast('Tu as déjà assisté au cours aujourd\'hui.', ''); return; }
-    G.ui.fade(() => {
-      s.flags['cours' + s.day] = true; G.life.advanceTime(2); G.life.applyHours(2);
-      s.stats.education = Math.min(100, s.stats.education + 5); s.needs.energie = Math.max(0, s.needs.energie - 8);
-      G.ui.toast('Cours de Mme Itoua : philosophie et mathématiques. Éducation +5.', 'good');
-      G.missions.event('class');
-    });
-  }
+  attendClass() { G.school.attend(); }
   // ---------- essence ----------
   fuelMenu() {
-    const ms = G.state.vehicles.moto, mt = G.vehicles.moto, st = G.world.places.station;
-    if (!ms.borrowed && !ms.owned) { G.ui.toast('Tu n\'as pas de véhicule.', 'bad'); return; }
-    if (Math.hypot(mt.pos.x - st.x, mt.pos.z - st.z) > 14) { G.ui.toast('Amène d\'abord la moto à la Station Massina.', 'bad'); return; }
-    const PER = 0.08; // litres par % de réservoir (réservoir de 8 L)
+    const st = G.world.places.station, V = G.vehicles, v = V.ownedNear(st.x, st.z, 16);
+    if (!v) { G.ui.toast('Amène d\'abord ton véhicule (moto ou voiture) à la station.', 'bad'); return; }
+    const ms = V.st(v), tank = V.tank(v), PER = tank / 100; // litres par % de réservoir
     const full = Math.ceil((100 - ms.fuel) * PER * 650);
-    G.ui.modal('Station Massina — 650 FCFA / L', `
-      <p class="muted">Réservoir : <b>${Math.round(ms.fuel)} %</b> (8 L)</p>
+    G.ui.modal(`Station Massina — 650 FCFA / L · ${v.label}`, `
+      <p class="muted">Réservoir : <b>${Math.round(ms.fuel)} %</b> (${tank} L)</p>
       <div class="list">
-        <div class="item"><div class="grow"><b>1 litre</b><small>+12 % de réservoir</small></div><span class="price">650</span><button class="btn sm" data-f="1">Acheter</button></div>
+        <div class="item"><div class="grow"><b>1 litre</b><small>+${(100 / tank).toFixed(1)} % de réservoir</small></div><span class="price">650</span><button class="btn sm" data-f="1">Acheter</button></div>
+        <div class="item"><div class="grow"><b>5 litres</b><small>+${Math.min(100, 500 / tank).toFixed(0)} %</small></div><span class="price">3 250</span><button class="btn sm" data-f="5">Acheter</button></div>
         <div class="item"><div class="grow"><b>Faire le plein</b><small>${((100 - ms.fuel) * PER).toFixed(1)} L</small></div><span class="price">${fmt(full)}</span><button class="btn sm primary" data-f="full">Acheter</button></div>
       </div>`, (body) => {
       body.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
-        if (b.dataset.f === '1') { if (ms.fuel >= 99) return; if (G.economy.spend(650, 'Essence (1 L)')) ms.fuel = Math.min(100, ms.fuel + 12.5); }
+        const f = b.dataset.f;
+        if (f !== 'full') { const L = +f; if (ms.fuel >= 99) return; if (G.economy.spend(650 * L, `Essence (${L} L)`)) ms.fuel = Math.min(100, ms.fuel + L * 100 / tank); }
         else if (full > 0 && G.economy.spend(full, 'Plein d\'essence')) ms.fuel = 100;
         G.audio?.pickup(); G.ui.closeModal(); this.fuelMenu();
       }));
@@ -145,12 +135,11 @@ export class Jobs {
   }
   // ---------- réparation ----------
   repairMenu() {
-    const ms = G.state.vehicles.moto, mt = G.vehicles.moto, gp = G.world.spots.garage;
-    if (!ms.borrowed && !ms.owned) { G.ui.toast('Tu n\'as pas encore de moto à réparer.', 'bad'); return; }
-    if (Math.hypot(mt.pos.x - gp.x, mt.pos.z - gp.z) > 14) { G.ui.toast('Amène la moto devant le garage de Tonton.', 'bad'); return; }
-    const cost = Math.ceil((100 - ms.cond) * 30);
-    if (cost <= 0) { G.ui.toast('La moto est en parfait état.', 'good'); return; }
-    G.dialogue.show({ name: 'Tonton Mbemba', text: `La moto est à ${Math.round(ms.cond)} %. Pour tout remettre à neuf : ${fmt(cost)} FCFA.`, choices: [{ t: `Payer ${fmt(cost)} FCFA`, fn: () => { if (G.economy.spend(cost, 'Réparation de la moto')) { ms.cond = 100; G.audio?.success(); G.ui.toast('Moto réparée : 100 %.', 'good'); } } }, { t: 'Non merci', fn: null }] });
+    const gp = G.world.spots.garage, V = G.vehicles, v = V.ownedNear(gp.x, gp.z, 16);
+    if (!v) { G.ui.toast('Amène ton véhicule devant le garage de Tonton Mbemba.', 'bad'); return; }
+    const ms = V.st(v), cost = Math.ceil((100 - ms.cond) * (v.kind === 'moto' ? 30 : 120));
+    if (cost <= 0) { G.ui.toast(`${v.label} : parfait état.`, 'good'); return; }
+    G.dialogue.show({ name: 'Tonton Mbemba', text: `${v.label} : ${Math.round(ms.cond)} %. Pour tout remettre à neuf : ${fmt(cost)} FCFA.`, choices: [{ t: `Payer ${fmt(cost)} FCFA`, fn: () => { if (G.economy.spend(cost, 'Réparation : ' + v.label)) { ms.cond = 100; G.audio?.success(); G.ui.toast('Réparé : 100 %.', 'good'); } } }, { t: 'Non merci', fn: null }] });
   }
 
   update(dt) {

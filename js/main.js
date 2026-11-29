@@ -16,6 +16,9 @@ import { Missions } from './systems/missions.js';
 import { Dialogue } from './systems/dialogues.js';
 import { Jobs } from './systems/jobs.js';
 import { Interact } from './systems/interact.js';
+import { Social } from './systems/social.js';
+import { School } from './systems/school.js';
+import { City } from './systems/city.js';
 import { UI } from './ui/ui.js';
 import { Phone } from './ui/phone.js';
 import { WorldMap } from './ui/map.js';
@@ -64,7 +67,7 @@ async function boot() {
   await loadStep(80, 'Préparation des missions…');
   G.ui = new UI();
   G.life = new Life(scene);
-  new Missions(scene); new Dialogue(); new Jobs(); new Interact(); new Phone(); new WorldMap(); new Menus();
+  new Missions(scene); new Social(scene); new School(); new City(scene); new Dialogue(); new Jobs(); new Interact(); new Phone(); new WorldMap(); new Menus();
   G.game = Game;
   Game.applySettings(true);
   await loadStep(92, 'Compilation des shaders…');
@@ -105,6 +108,7 @@ export const Game = {
     const s = G.settings, show = (s.touch === 'on' || (s.touch === 'auto' && isTouch)) && G.started && ['play', 'dialogue', 'ui', 'fade'].includes(G.mode);
     $('touch').classList.toggle('hidden', !show);
     G.input.isTouch = s.touch === 'on' || (s.touch === 'auto' && isTouch);
+    document.body.classList.toggle('touch', G.input.isTouch);
   },
   setView(v, app) {
     this.view = v;
@@ -120,8 +124,9 @@ export const Game = {
     P.teleport(state.player.x, state.player.z, state.player.h);
     P.sleeping = !!state.flags.asleep; P.knock = 0; P.vel.set(0, 0, 0);
     G.vehicles.readState();
-    if (state.player.inVehicle === 'moto') { G.vehicles.moto.pos.set(state.player.x, 0, state.player.z); G.vehicles.enter(); }
-    G.jobs.active = null; G.missions.syncGoat(); G.life.syncCoins(); G.dialogue.close();
+    document.body.classList.remove('driving');
+    if (state.player.inVehicle) { const v = G.vehicles.drivables.find((d) => d.id === state.player.inVehicle); if (v && G.vehicles.owned(v)) { v.pos.set(state.player.x, 0, state.player.z); G.vehicles.enter(v); } else state.player.inVehicle = null; }
+    G.jobs.active = null; if (G.city) { G.city.riding = null; for (const b of G.city.buses) b.pass = b.pass.filter((p) => (p.n.onBus = false)); } P.seat = null; G.social?.stopAll?.(); G.missions.syncGoat(); G.life.syncCoins(); G.dialogue.close();
     G.cam.snapBehind(P.heading);
     $('menu').classList.add('hidden'); $('creator').classList.add('hidden'); $('hud').classList.remove('hidden');
     G.mode = 'play'; G.paused = false; this.view = 'play';
@@ -132,7 +137,7 @@ export const Game = {
   newGame(app) {
     this.start(newGameState(app));
     G.ui.chapter('Chapitre 1', 'Ma vie à Massina', 'Brazzaville · 0 FCFA · Une famille · Un quartier');
-    setTimeout(() => G.ui.toast('Maman t\'appelle. Appuie sur AGIR (E) pour te lever.', ''), 3500);
+    setTimeout(() => { if (G.player.sleeping) G.ui.toast('Maman t\'appelle. Appuie sur AGIR (E) pour te lever.', ''); }, 3500);
   },
   load(st) { G.ui.closeModal(); this.start(st); G.ui.toast(`Partie chargée — Jour ${st.day}, ${st.money} FCFA.`, 'good'); },
   resume() { $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); G.mode = 'play'; G.paused = false; this.view = 'play'; G.cam.first = true; this.applyTouch(); },
@@ -162,6 +167,9 @@ function update(dt) {
       G.player.update(dt, I, G.cam.yaw);
       G.vehicles.update(dt, I);
       G.npcs.update(dt);
+      G.city.update(dt);
+      G.social.update(dt);
+      G.school.update?.(dt);
       G.missions.update(dt);
       G.jobs.update(dt);
     }
@@ -174,6 +182,7 @@ function update(dt) {
     G.state.time = 17.4 + Math.sin(G.elapsed * 0.02) * 0.3;
     G.vehicles.update(dt, { move: { x: 0, y: 0 }, consume: () => false });
     G.npcs.update(dt);
+    G.city.update(dt);
     const cam = G.three.camera;
     if (Game.view === 'creator') {
       const P = G.player; P.char.animate(dt, 0, false, 'idle');
@@ -204,7 +213,7 @@ window.render_game_to_text = () => {
     note: 'Coordonnées : x = est, z = sud (−z en haut de la carte), mètres',
     mode: G.mode, started: G.started, paused: G.paused,
     player: { x: +P.pos.x.toFixed(1), z: +P.pos.z.toFixed(1), heading: +P.heading.toFixed(2), sleeping: P.sleeping, inside: P.inside, running: P.running, carrying: P.carrying },
-    driving: !!G.vehicles.driving, moto: { x: +G.vehicles.moto.pos.x.toFixed(1), z: +G.vehicles.moto.pos.z.toFixed(1), ...s.vehicles.moto },
+    driving: !!G.vehicles.driving, bus: G.city.riding ? { x: +G.city.riding.x.toFixed(1), state: G.city.riding.state } : null, seated: !!P.seat, moto: { x: +G.vehicles.moto.pos.x.toFixed(1), z: +G.vehicles.moto.pos.z.toFixed(1), ...s.vehicles.moto }, veh: G.vehicles.driving ? { ...G.vehicles.st(G.vehicles.driving), id: G.vehicles.driving.id, x: +G.vehicles.driving.pos.x.toFixed(1), z: +G.vehicles.driving.pos.z.toFixed(1), h: +G.vehicles.driving.heading.toFixed(2), kmh: Math.round(G.vehicles.driving.speed * 3.6) } : null,
     money: s.money, day: s.day, time: +(s.time % 24).toFixed(2), weather: s.weather,
     needs: Object.fromEntries(Object.entries(s.needs).map(([k, v]) => [k, Math.round(v)])),
     mission: G.missions.hud(), target: G.missions.currentTarget, job: G.jobs.active && { id: G.jobs.active.id, target: G.jobs.target() },

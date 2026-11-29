@@ -26,17 +26,28 @@ export class Interact {
       { k: 'pump', r: 2.4, label: 'Pompe : faire le plein de la moto', fn: () => G.jobs.fuelMenu() },
       { k: 'pump2', r: 2.4, label: 'Pompe : faire le plein de la moto', fn: () => G.jobs.fuelMenu() },
       { k: 'garage', r: 2.2, label: 'Garage : réparer la moto', fn: () => G.jobs.repairMenu() },
-      { k: 'classroom', r: 2.6, label: 'Assister au cours (2 h)', fn: () => G.jobs.attendClass() },
+      { k: 'classroom', r: 1.6, label: 'S\'asseoir à ta place et suivre le cours', fn: () => G.school.attend() },
+      { k: 'concession', r: 2.6, label: 'Auto Occasion Mfilou : voir les voitures', fn: () => G.vehicles.dealer() },
       { k: 'hopital', r: 2.0, label: 'Accueil du centre de santé (1 500 FCFA)', fn: () => L.heal() },
       { k: 'eglise', r: 2.4, label: 'Prier un moment', fn: () => L.pray() },
-    ].map((o) => ({ ...o, x: S[o.k].x, z: S[o.k].z }));
+    ].filter((o) => S[o.k] || console.warn('spot manquant', o.k)).map((o) => ({ ...o, x: S[o.k].x, z: S[o.k].z }));
   }
 
   gather() {
     const P = G.player, out = [];
     if (P.sleeping) return [{ x: P.pos.x, z: P.pos.z, r: 99, label: 'Se lever', fn: () => G.life.wake() }];
     if (G.vehicles.driving) return out;
+    if (G.city?.riding) { G.city.candidates(out); return out; }
+    if (P.seat) out.push({ x: P.pos.x, z: P.pos.z, r: 99, pri: 5, label: 'Se lever', fn: () => { const st = P.seat; P.seat = null; st.end?.(); } });
     for (const o of this.statics) out.push(o);
+    G.city?.candidates(out);
+    const SO = G.social;
+    if (SO) {
+      const d = G.world.spots.dPlayer;
+      if (d && SO.mealSlot() && SO.familyAtTable().length) out.push({ x: d.x, z: d.z, r: 1.8, pri: -0.6, label: 'Passer à table avec la famille', fn: () => SO.familyMeal() });
+      const f = G.world.spots.fete;
+      if (f && SO.partyOn()) out.push({ x: f.x, z: f.z, r: 6, pri: 1, label: 'Danser à la fête du quartier', fn: () => SO.dance() });
+    }
     G.jobs.candidates(out);
     // chèvre
     const gt = G.missions.goat; if (gt && !gt.following) out.push({ x: gt.mesh.position.x, z: gt.mesh.position.z, r: 1.8, label: 'Attraper Bijou la chèvre', fn: () => G.missions.catchGoat() });
@@ -45,7 +56,8 @@ export class Interact {
     // PNJ
     const n = G.npcs.nearest(P.pos, 2.3, (n) => !n.def.moto || true);
     if (n) out.push({ x: n.pos.x, z: n.pos.z, r: 2.3, pri: -0.4, label: `Parler à ${n.name}`, fn: () => G.dialogue.start(n) });
-    if (G.vehicles.nearMoto(P.pos)) out.push({ x: G.vehicles.moto.pos.x, z: G.vehicles.moto.pos.z, r: 2.3, pri: 0.3, label: 'Moto de Junior : appuie sur MONTER (F)', fn: () => this.vehicle() });
+    const v = G.vehicles.vehicleAt(P.pos);
+    if (v) { const ok = G.vehicles.owned(v); out.push({ x: v.pos.x, z: v.pos.z, r: 4, pri: 0.3, label: ok ? `${v.label} : ${v.kind === 'car' ? 'prendre le volant' : 'monter'} (F / MONTER)` : `${v.label}${v.price ? ' — ' + v.price.toLocaleString('fr-FR') + ' FCFA' : ''}`, fn: () => this.vehicle() }); }
     return out;
   }
 
@@ -53,7 +65,10 @@ export class Interact {
     const V = G.vehicles;
     if (V.driving) { V.exit(); return; }
     if (G.player.sleeping) return;
-    if (V.nearMoto(G.player.pos)) V.enter();
+    if (G.city?.riding) { G.city.alight(); return; }
+    const bus = G.city?.canBoard(G.player.pos);
+    if (V.vehicleAt(G.player.pos)) V.enter();
+    else if (bus) G.city.board(bus);
     else G.ui.toast('Aucun véhicule à proximité.', 'bad');
   }
 
@@ -76,11 +91,11 @@ export class Interact {
       this.textEl.textContent = best.label;
       this.kbd.textContent = input.isTouch ? 'AGIR' : 'E';
     } else if (G.vehicles.driving) {
-      this.promptEl.classList.remove('hidden'); this.kbd.textContent = input.isTouch ? 'MONTER' : 'F'; this.textEl.textContent = 'Descendre de la moto';
+      this.promptEl.classList.add('hidden');
     } else this.promptEl.classList.add('hidden');
     document.getElementById('tb-act').classList.toggle('ready', !!best);
-    document.getElementById('tb-veh').textContent = G.vehicles.driving ? 'DESCENDRE' : 'MONTER';
-    document.getElementById('tb-veh').classList.toggle('ready', G.vehicles.driving || G.vehicles.nearMoto(P.pos));
+    const C = G.city, nv = G.vehicles.driving ? '' : C?.riding ? (C.riding.state === 'dwell' ? 'DESCENDRE' : '') : (G.vehicles.vehicleAt(P.pos) || C?.canBoard(P.pos)) ? 'MONTER' : '';
+    if (this._vehLbl !== nv) { this._vehLbl = nv; const tb = document.getElementById('tb-veh'); if (nv) tb.textContent = nv; tb.classList.toggle('ready', !!nv); }
     if (best?.hold) { if (input.actHeld) best.fn(dt); input.consume('act'); return; }
     if (input.consume('act')) {
       if (best) { best.fn(); G.audio?.click(0.5); }

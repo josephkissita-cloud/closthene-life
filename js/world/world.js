@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Batcher, boxGeo } from './batcher.js';
 import { signTexture } from './textures.js';
+import { buildCity } from './citybuild.js';
 
 const WALL_COLORS = [0xe8d3a8, 0xd9b98c, 0xf0e6d6, 0x9fc3d6, 0xe7b7a3, 0xc9d7b4, 0xf2d675, 0xd8a77a, 0xbfb6e0, 0xeeeeee];
 const ROOF_COLORS = [0xb0aaa0, 0x9a6a4a, 0xa65a3a, 0x8c8780, 0x7b5a46, 0x5f7a8a, 0xa0302a];
@@ -15,7 +16,7 @@ export function buildWorld(scene, T, quality = 'medium') {
     root, colliders: [], grid: new Map(), cell: 8,
     places: {}, spots: {}, mapRects: [], roads: [], mapLabels: [],
     nav: { nodes: [], edges: [] }, interiorLights: [], lampMats: [], windowLit: null,
-    bounds: { minX: -128, maxX: 128, minZ: -88, maxZ: 122 },
+    bounds: { minX: -128, maxX: 482, minZ: -88, maxZ: 122 },
     dynamic: {},
   };
   const B = new Batcher();
@@ -213,8 +214,8 @@ export function buildWorld(scene, T, quality = 'medium') {
   };
 
   // Sol et routes
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), new THREE.MeshStandardMaterial({ map: T.ground, roughness: 1 }));
-  T.ground.repeat.set(70, 70);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1500, 900), new THREE.MeshStandardMaterial({ map: T.ground, roughness: 1 }));
+  T.ground.repeat.set(150, 90); ground.position.set(170, 0, 17);
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
   const roadMats = {
     asphalt: new THREE.MeshStandardMaterial({ map: T.asphalt, roughness: 0.85 }),
@@ -241,15 +242,15 @@ export function buildWorld(scene, T, quality = 'medium') {
     mapRect(x0, z0, x1, z1, kind === 'asphalt' ? '#4a4846' : '#c27a4c', 'r');
   };
   // Avenue principale (goudronnée)
-  road(-160, -5, 160, 5, 'asphalt');
+  road(-160, -5, 490, 5, 'asphalt');
   // accotements sableux
-  plane(-160, 5, 160, 6.5, roadMats.dirt, 0.015, 10, true); plane(-160, -6.5, 160, -5, roadMats.dirt, 0.015, 10, true);
+  plane(-160, 5, 490, 6.5, roadMats.dirt, 0.015, 10, true); plane(-160, -6.5, 490, -5, roadMats.dirt, 0.015, 10, true);
   // Rues en terre
   road(-63, 5, -57, 115, 'dirt'); road(-3, 5, 3, 115, 'dirt'); road(57, 5, 63, 115, 'dirt');
   road(-63, 57, 63, 63, 'dirt'); road(-63, 109, 63, 115, 'dirt');
   road(-3, -78, 3, -5, 'dirt'); road(-63, -63, 103, -57, 'dirt'); road(-63, -63, -57, -5, 'dirt'); road(97, -63, 103, -5, 'dirt');
   // Caniveaux le long de l'avenue
-  for (const z of [-5.3, 5.3]) box(0, 0.06, z, 320, 0.12, 0.6, M.paint, 0x5e5a52);
+  for (const z of [-5.3, 5.3]) box(165, 0.06, z, 650, 0.12, 0.6, M.paint, 0x5e5a52);
 
   // Zones réservées (pas de maisons générées)
   const reserved = [];
@@ -286,7 +287,8 @@ export function buildWorld(scene, T, quality = 'medium') {
   // toit (groupe séparé pour pouvoir le masquer à l'intérieur)
   const famRoof = new THREE.Group(); root.add(famRoof);
   roofPitched(19, 29.5, 14, 11, H, 0x9a6a4a, { group: famRoof, mat: M.tin });
-  W.house = { x0: 12, x1: 26, z0: 24, z1: 35, roof: famRoof, light: null };
+  W.house = { x0: 12, x1: 26, z0: 24, z1: 35, roof: famRoof, light: null, name: 'maison' };
+  W.interiors = W.interiors || []; W.interiors.push(W.house);
   // mobilier — chambre de Closthène (NE) x[20,26] z[24,29.5]
   box(24.3, 0.25, 25.6, 1.0, 0.3, 2.0, M.wood, 0x6a4a30, { collide: true });          // cadre lit
   box(24.3, 0.48, 25.6, 0.95, 0.18, 1.95, M.wax, 0x6f8fc0);                          // matelas
@@ -298,6 +300,9 @@ export function buildWorld(scene, T, quality = 'medium') {
   // salon x[12,20]
   table(16.2, 30.2, 1.6, 0.9, 0x7a5232);
   chair(15.2, 31.2, Math.PI, 0xd23c3c); chair(17.2, 31.2, Math.PI, 0xd23c3c); chair(16.2, 29.2, 0, 0xf2f2f2);
+  chair(15.2, 29.2, 0, 0xf2f2f2); chair(17.2, 29.2, 0, 0xd23c3c);
+  // matelas de Clorene (salon, côté sud)
+  box(17.4, 0.12, 34.1, 1.9, 0.2, 0.9, M.wax, 0x9a5ac0);
   box(13.0, 0.4, 26.5, 0.9, 0.8, 2.4, M.wax, 0x8a3a2a, { collide: true });             // canapé
   box(13.0, 0.75, 26.5, 0.3, 0.7, 2.4, M.wax, 0x7a3222);
   box(18.9, 0.35, 25.0, 1.2, 0.7, 0.5, M.wood, 0x4a3020, { collide: true });          // meuble TV
@@ -492,13 +497,10 @@ export function buildWorld(scene, T, quality = 'medium') {
     const flag = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: ft, side: THREE.DoubleSide, roughness: 0.8 }));
     flag.position.set(100.95, 7.3, -24); root.add(flag); W.dynamic.flag = flag;
   }
-  sign('LYCÉE DE MASSINA', 'Travail · Progrès · Unité', 91, 3.2, -11.8, 7, 1.1, 0, '#1f3f7a', '#ffffff');
+  sign('CEG DE MASSINA', 'Travail · Progrès · Unité', 91, 3.2, -11.8, 7, 1.1, 0, '#1f3f7a', '#ffffff');
   box(87.6, 1.6, -11.8, 0.2, 3.2, 0.2, M.metal, 0x444444); box(94.4, 1.6, -11.8, 0.2, 3.2, 0.2, M.metal, 0x444444);
-  W.spots.directeur = { x: 91, z: -21, h: 0, pose: 'idle' };
-  W.spots.classroom = { x: 86, z: -39.8 };
-  W.spots.teacher = { x: 98, z: -39.6, h: 0, pose: 'idle' };
   mango(76, -20, 1.2); mango(108, -20, 1.1); mango(108, -32, 1.0);
-  place('lycee', 'Lycée de Massina', 92, -30, 'school');
+  place('lycee', 'CEG de Massina (collège de Malachie)', 92, -30, 'school');
   mapRect(70, -56, 115, -12, '#4a6a9a', 'L');
 
   // Centre de santé x[-105,-80] z[-40,-12]
@@ -561,6 +563,18 @@ export function buildWorld(scene, T, quality = 'medium') {
   box(-16, 1.2, -8.2, 3.5, 0.06, 1.4, M.tin, 0x777777);
   box(-17.6, 0.6, -8.6, 0.06, 1.2, 0.06, M.metal, 0x444444); box(-14.4, 0.6, -8.6, 0.06, 1.2, 0.06, M.metal, 0x444444);
   box(-16, 0.45, -8.6, 3.0, 0.06, 0.4, M.wood, 0x6a4a30);
+
+  // Chez Berca (fille du quartier) et ses petites sœurs Orcia et Héla
+  parcel(-46, 64.6, -32, 78, 'n', -39, Math.random, { wall: 0xf2d675 });
+  chair(-35.6, 63.9, Math.PI, 0xd04a2a);
+  chair(-34.3, 63.7, Math.PI - 0.5, 0x2a7ad0);
+  W.spots.berca = { x: -35.6, z: 63.9, h: Math.PI + 0.3, pose: 'sit' };
+  W.spots.orciaChaise = { x: -34.3, z: 63.7, h: Math.PI - 0.5, pose: 'sit' };
+  W.spots.jeuSoeurs = { x: -40, z: 61.2 };
+  place('berca', 'Chez Berca', -39, 63.5, 'npc');
+  // Centre-ville, lycée de la ville, arrêts de bus, aéroport
+  W.lamps = [];
+  buildCity({ W, B, M, box, cyl, col, plane, road, sign, mapRect, place, reserve, palm, mango, wallLine, simpleHouse, roadMats, root });
 
   // =========================================================
   // PARCELLES RÉSIDENTIELLES GÉNÉRÉES
@@ -628,7 +642,6 @@ export function buildWorld(scene, T, quality = 'medium') {
   }
   const wires = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3)), new THREE.LineBasicMaterial({ color: 0x111111 }));
   root.add(wires);
-  W.lamps = [];
   for (let x = -110; x <= 110; x += 30) {
     const z = x % 60 === 0 ? -6.2 : 6.2, s = z > 0 ? -1 : 1;
     box(x, 3.5, z, 0.15, 7, 0.15, M.metal, 0x5a5a5a, { collide: true });
@@ -644,13 +657,16 @@ export function buildWorld(scene, T, quality = 'medium') {
   // ceinture de végétation + collines lointaines
   for (let i = 0; i < 70; i++) {
     const a = (i / 70) * Math.PI * 2, rx = 150 + rnd() * 25, rz = 125 + rnd() * 20;
+    if (Math.cos(a) * rx > 118 && Math.abs(17 + Math.sin(a) * rz) < 118) continue;
     mango(Math.cos(a) * rx, 17 + Math.sin(a) * rz, 1.6 + rnd() * 0.8, rnd);
   }
   const hills = new THREE.MeshStandardMaterial({ color: 0x3e5a32, roughness: 1, flatShading: true });
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2 + 0.2, r = 300 + (i % 3) * 30;
     const hm = new THREE.Mesh(new THREE.ConeGeometry(70 + (i % 4) * 20, 28 + (i % 5) * 9, 7), hills);
-    hm.position.set(Math.cos(a) * r, 8, Math.sin(a) * r); root.add(hm);
+    let hx = Math.cos(a) * r; const hz = Math.sin(a) * r;
+    if (hx > 60) hx += 300; // repoussées au-delà de l'aéroport
+    hm.position.set(hx, 8, hz); root.add(hm);
   }
   // limites invisibles du monde
   const bd = W.bounds;
@@ -663,10 +679,16 @@ export function buildWorld(scene, T, quality = 'medium') {
   const N = W.nav.nodes, E = W.nav.edges;
   const node = (x, z) => { N.push({ x, z }); return N.length - 1; };
   const edge = (a, b) => { E.push([a, b]); };
-  const xs = [-120, -60, 0, 60, 100, 120];
+  const xs = [-120, -60, 0, 60, 100, 120, 165, 235, 300, 360, 440];
   const north = xs.map((x) => node(x, 6.0)), south = xs.map((x) => node(x, -6.2));
   for (let i = 0; i < xs.length - 1; i++) { edge(north[i], north[i + 1]); edge(south[i], south[i + 1]); }
-  edge(north[2], south[2]); edge(north[1], south[1]); edge(north[3], south[3]);
+  edge(north[2], south[2]); edge(north[1], south[1]); edge(north[3], south[3]); edge(north[7], south[7]);
+  const cN = node(235, 46), cS = node(235, -50);
+  edge(north[7], cN); edge(south[7], cS);
+  const gS = node(180, -6.2), gG = node(180, -14), gC = node(180, -30), gD = node(197.8, -33.6), gI = node(197.8, -37.6), gA = node(197.8, -48.6), gR = node(168, -27);
+  edge(south[6], gS); edge(gS, south[7]); edge(gS, gG); edge(gG, gC); edge(gC, gD); edge(gD, gI); edge(gI, gA); edge(gC, gR);
+  for (const k of [gC, gD, gI, gA, gR]) N[k].priv = true;
+  const gN = node(180, 6.0); edge(north[6], gN); edge(gN, north[7]); edge(gN, gS); // traversée devant l'arrêt GEG Mfilou
   const n60 = [-60, 0, 60].map((x) => node(x, 60)), n112 = [-60, 0, 60].map((x) => node(x, 112));
   for (let i = 0; i < 3; i++) { edge(north[i + 1], n60[i]); edge(n60[i], n112[i]); }
   edge(n60[0], n60[1]); edge(n60[1], n60[2]); edge(n112[0], n112[1]); edge(n112[1], n112[2]);
@@ -676,6 +698,12 @@ export function buildWorld(scene, T, quality = 'medium') {
   const mk = node(-20, -12.5), mk2 = node(-26, -34), sch = node(91, -10), sch2 = node(91, -22);
   edge(south[2], mk); edge(mk, mk2); edge(south[3], sch); edge(sch, sch2); edge(south[4], sch);
   const fam = node(0, 29.5), fam2 = node(8.5, 29.5); edge(north[2], fam); edge(fam, n60[1]); edge(fam, fam2);
+  // intérieur de la parcelle familiale (réservé aux habitants)
+  const hDoor = node(10.6, 29.5), hSal = node(14.5, 29.5), hGap1 = node(20, 26), hGap2 = node(20, 33.4), hRoom = node(23, 26.5), hPar = node(23, 32.5);
+  const hYard = node(9.6, 34.8), hBack = node(14.6, 36.2), hFront = node(9.6, 23.5);
+  edge(fam2, hDoor); edge(hDoor, hSal); edge(hSal, hGap1); edge(hGap1, hRoom); edge(hSal, hGap2); edge(hGap2, hPar);
+  edge(fam2, hYard); edge(hYard, hBack); edge(fam2, hFront);
+  for (const k of [hDoor, hSal, hGap1, hGap2, hRoom, hPar, hYard, hBack, hFront]) N[k].priv = true;
   const fld = node(-66, 89); edge(n60[0], fld); edge(fld, n112[0]);
   W.nav.adj = N.map(() => []);
   for (const [a, b] of E) { W.nav.adj[a].push(b); W.nav.adj[b].push(a); }
@@ -718,7 +746,7 @@ export function rayBoxes(W, o, d, maxT, ignoreHouse) {
   const mx = o.x + d.x * maxT * 0.5, mz = o.z + d.z * maxT * 0.5;
   for (const c of queryColliders(W, mx, mz, maxT * 0.6 + 1)) {
     if (c.h < 1.2) continue;
-    if (ignoreHouse && c.minX >= 11.5 && c.maxX <= 26.5 && c.minZ >= 23.5 && c.maxZ <= 35.5) continue;
+    if (ignoreHouse) { const r = ignoreHouse === true ? W.house : ignoreHouse; if (c.minX >= r.x0 - 0.5 && c.maxX <= r.x1 + 0.5 && c.minZ >= r.z0 - 0.5 && c.maxZ <= r.z1 + 0.5) continue; }
     let t0 = 0, t1 = best;
     const ax = [[o.x, d.x, c.minX, c.maxX], [o.y, d.y, 0, c.h], [o.z, d.z, c.minZ, c.maxZ]];
     let ok = true;

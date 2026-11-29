@@ -81,7 +81,7 @@ export class Life {
   sleep() {
     const P = G.player, s = G.state, h = this.hour;
     let dur;
-    if (h >= 19 || h < 5) dur = ((24 + 6.5 - h) % 24) || 8; else dur = 3;
+    if (h >= 19 || h < 5) dur = ((24 + 6.0 - h) % 24) || 8; else dur = 3;
     if (s.needs.energie > 85 && dur < 4) { G.ui.toast('Tu n\'es pas fatigué.', ''); return; }
     G.ui.fade(() => {
       this.advanceTime(dur);
@@ -129,7 +129,7 @@ export class Life {
   }
   watchTV() {
     G.ui.fade(() => { this.advanceTime(1); this.applyHours(1, { energie: 0.3 }); G.state.needs.energie = clamp(G.state.needs.energie + 3, 0, 100);
-      G.ui.toast(pick(['Télé Congo : le journal parle des travaux sur la RN1.', 'Un match des Diables Rouges ! Le quartier crie à chaque action.', 'Un clip de rumba passe. Grâce danse dans le salon.']), ''); });
+      G.ui.toast(pick(['Télé Congo : le journal parle des travaux sur la RN1.', 'Un match des Diables Rouges ! Le quartier crie à chaque action.', 'Un clip de rumba passe. Malachie danse dans le salon.']), ''); });
   }
   pray() {
     const s = G.state; if (s.flags['priere' + s.day]) { G.ui.toast('Tu as déjà prié aujourd\'hui.', ''); return; }
@@ -146,7 +146,8 @@ export class Life {
     this.fainting = true;
     const s = G.state;
     G.ui.toast('Tu t\'évanouis…', 'bad');
-    G.vehicles.driving && (G.vehicles.driving = null);
+    if (G.vehicles.driving) { G.vehicles.driving.speed = 0; G.vehicles.exit(); }
+    if (G.city?.riding) { G.city.riding.state = 'dwell'; G.city.riding.dwell = Math.max(G.city.riding.dwell, 1); G.city.alight(); }
     G.ui.fade(() => {
       const fee = Math.min(s.money, 2000);
       if (fee > 0) G.economy.spend(fee, 'Soins d\'urgence', true);
@@ -189,7 +190,7 @@ export class Life {
       G.ui.toast(`${n.name} cherche son chemin. Va lui parler.`, '');
       setTimeout(() => { if (n.event === 'direction') n.event = null; }, 90000);
     } else if (r < 0.8) {
-      G.ui.sms(pick(['Ya Junior', 'Grâce', 'Tonton Mbemba']), pick([
+      G.ui.sms(pick(['Ya Junior', 'Malachie', 'Tonton Mbemba']), pick([
         'Il paraît qu\'il y a des pièces qui traînent dans les rues ce matin. Ouvre l\'œil !',
         'Tonton Mbemba a une voiture à laver. Ça paie 300 FCFA.',
         'Le marché a besoin de porteurs aujourd\'hui. Va voir Maman Bilongo.',

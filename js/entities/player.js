@@ -25,25 +25,36 @@ export class Player {
     if (kind === 'basin') this.char.carry.add(this.basin);
   }
   setPose(p, t = 0.2) { this.pose = p; this.poseTimer = t; }
+  sitAt(x, z, h, t = 9999, o = {}) { this.seat = { x, z, h, t, pose: o.pose || 'sit', lock: !!o.lock, end: o.end }; this.carrying && this.setCarry(null); }
   teleport(x, z, h) { this.pos.set(x, 0, z); if (h !== undefined) this.heading = h; this.vy = 0; }
 
   update(dt, input, camYaw) {
     if (this.poseTimer > 0) { this.poseTimer -= dt; if (this.poseTimer <= 0 && this.pose !== 'sleep') this.pose = 'idle'; }
     const veh = G.vehicles?.driving;
-    if (veh) { // sur la moto
-      this.pos.copy(veh.pos); this.heading = veh.heading;
-      this.group.position.set(veh.pos.x, 0.05, veh.pos.z);
-      this.group.position.addScaledVector(new THREE.Vector3(Math.sin(veh.heading), 0, Math.cos(veh.heading)), -0.15);
-      this.group.rotation.set(0, veh.heading, veh.lean || 0);
-      this.char.animate(dt, 0, false, 'ride');
-      this.inside = false; this._roof();
+    if (veh) {
+      this.pos.copy(veh.pos); this.heading = veh.heading; this.seat = null;
+      const f = new THREE.Vector3(Math.sin(veh.heading), 0, Math.cos(veh.heading));
+      if (veh.kind === 'car') { // au volant, côté gauche
+        const l = new THREE.Vector3(Math.cos(veh.heading), 0, -Math.sin(veh.heading));
+        this.group.position.set(veh.pos.x, 0.2, veh.pos.z).addScaledVector(l, 0.4).addScaledVector(f, -0.05);
+        this.group.rotation.set(0, veh.heading, 0);
+        this.char.animate(dt, 0, false, 'sit');
+        this.group.visible = G.settings.camView !== 'cockpit';
+      } else { // sur la moto
+        this.group.position.set(veh.pos.x, 0.05, veh.pos.z).addScaledVector(f, -0.15);
+        this.group.rotation.set(0, veh.heading, veh.lean || 0);
+        this.char.animate(dt, 0, false, 'ride');
+        this.group.visible = G.settings.camView !== 'cockpit';
+      }
+      this.inside = false; this.interior = null; this._roof();
       return;
     }
+    this.group.visible = true;
     this.group.rotation.set(0, this.heading, 0);
     if (this.sleeping) {
       const b = G.world.spots.bed; this.pos.set(b.x, 0, b.z); this.heading = Math.PI; this.speed = 0; this.running = false;
       this.group.position.set(b.x, 0, b.z); this.group.rotation.set(0, Math.PI, 0);
-      this.char.animate(dt, 0, false, 'sleep'); this.inside = true; this._roof(); return;
+      this.char.animate(dt, 0, false, 'sleep'); this.inside = true; this.interior = G.world.house; this._roof(); return;
     }
     const canMove = G.mode === 'play' && !this.sleeping && this.knock <= 0;
     let mx = 0, mz = 0;
@@ -52,6 +63,18 @@ export class Player {
       mx = f.x * input.move.y + r.x * input.move.x; mz = f.z * input.move.y + r.z * input.move.x;
     }
     const mag = Math.min(1, Math.hypot(mx, mz));
+    // assis (repas, classe, bus) ou en train de danser : on reste sur place jusqu'à la fin ou si le joueur bouge
+    if (this.seat) {
+      const st = this.seat; st.t -= dt;
+      if (st.t <= 0 || (mag > 0.4 && !st.lock && G.mode === 'play')) { this.seat = null; st.end?.(); }
+      else {
+        this.pos.set(st.x, 0, st.z); this.heading = st.h ?? this.heading; this.speed = 0; this.running = false; this.vel.set(0, 0, 0);
+        this.group.position.set(st.x, st.y || 0, st.z); this.group.rotation.set(0, this.heading, 0);
+        this.char.animate(dt, 0, false, st.pose || 'sit');
+        this.interior = null; for (const H of G.world.interiors) if (st.x > H.x0 && st.x < H.x1 && st.z > H.z0 && st.z < H.z1) this.interior = H;
+        this.inside = !!this.interior; this._roof(); return;
+      }
+    }
     const n = G.state.needs;
     const tired = n.energie < 4;
     this.running = canMove && input.run && mag > 0.3 && !this.carrying && !tired;
@@ -83,11 +106,14 @@ export class Player {
     this.group.position.set(this.pos.x, this.pos.y + (pose === 'sleep' ? 0 : 0), this.pos.z);
     this.char.animate(dt, this.speed, !this.onGround, this.speed > 0.2 && this.carrying ? 'carry' : pose);
     // intérieur de la maison familiale
-    const H = G.world.house;
-    this.inside = this.pos.x > H.x0 && this.pos.x < H.x1 && this.pos.z > H.z0 && this.pos.z < H.z1;
+    this.interior = null;
+    for (const H of G.world.interiors) if (this.pos.x > H.x0 && this.pos.x < H.x1 && this.pos.z > H.z0 && this.pos.z < H.z1) { this.interior = H; break; }
+    this.inside = !!this.interior;
     this._roof();
   }
-  _roof() { const r = G.world.house.roof; const want = !this.inside; if (r.visible !== want) r.visible = want; }
+  _roof() {
+    for (const H of G.world.interiors) { const want = !(this.interior === H || (H === G.world.house && this.sleeping)); if (H.roof && H.roof.visible !== want) H.roof.visible = want; }
+  }
 }
 
 // Caméra à la troisième personne : épaule, lissage, recentrage, collisions multi-rayons,
@@ -113,10 +139,27 @@ export class CameraRig {
   }
   get view() { return CAM_VIEWS[G.settings?.camView] || CAM_VIEWS.normale; }
   cycleView() {
-    const k = G.settings.camView || 'normale';
-    G.settings.camView = VIEW_ORDER[(VIEW_ORDER.indexOf(k) + 1) % VIEW_ORDER.length];
-    this.zoomMul = 1;
-    G.ui?.toast(`Caméra : vue ${this.view.name.toLowerCase()}`);
+    const k = G.settings.camView || 'normale', order = G.vehicles?.driving ? [...VIEW_ORDER, 'cockpit'] : VIEW_ORDER;
+    G.settings.camView = order[(order.indexOf(k) + 1) % order.length];
+    this.zoomMul = 1; this.cockYaw = 0; this.cockPitch = 0; this.first = true;
+    G.ui?.toast(`Caméra : vue ${G.settings.camView === 'cockpit' ? (G.vehicles.driving.kind === 'car' ? 'cockpit (intérieur)' : 'à la première personne') : this.view.name.toLowerCase()}`);
+  }
+  // vue intérieure : tête du conducteur, regard vers l'avant (on peut tourner la tête au doigt / à la souris)
+  _cockpit(dt, input, veh) {
+    this.cockYaw = this.cockYaw || 0; this.cockPitch = this.cockPitch || 0;
+    if (input.camDX || input.camDY) { this.cockYaw = clamp(this.cockYaw - input.camDX * 0.005, -2.2, 2.2); this.cockPitch = clamp(this.cockPitch - input.camDY * 0.004, -0.5, 0.4); this.idle = 0; }
+    else { this.idle += dt; if (this.idle > 1.5) { this.cockYaw = lerp(this.cockYaw, 0, clamp(dt * 3, 0, 1)); this.cockPitch = lerp(this.cockPitch, 0, clamp(dt * 3, 0, 1)); } }
+    const h = veh.heading, f = { x: Math.sin(h), z: Math.cos(h) }, l = { x: Math.cos(h), z: -Math.sin(h) };
+    const car = veh.kind === 'car';
+    const px = veh.pos.x + (car ? l.x * 0.4 + f.x * -0.1 : f.x * 0.05), pz = veh.pos.z + (car ? l.z * 0.4 + f.z * -0.1 : f.z * 0.05), py = car ? 1.38 + (veh.pitch || 0) : 1.62;
+    this.cam.position.set(px, py, pz);
+    const a = h + this.cockYaw, cp = Math.cos(this.cockPitch);
+    this.look.set(px + Math.sin(a) * 10 * cp, py - 0.35 + Math.sin(this.cockPitch) * 10, pz + Math.cos(a) * 10 * cp);
+    this.cam.lookAt(this.look);
+    if (car && veh.roll) this.cam.rotateZ(-veh.roll * 0.6); else if (!car && veh.lean) this.cam.rotateZ(veh.lean * 0.7);
+    this.yaw = this.tYaw = h + Math.PI; this.cur.copy(this.cam.position); this.pivot.set(veh.pos.x, 1.75, veh.pos.z);
+    const fov = 70 + clamp(Math.abs(veh.speed) * 0.5, 0, 10);
+    if (Math.abs(this.cam.fov - fov) > 0.05) { this.cam.fov = lerp(this.cam.fov, fov, clamp(dt * 4, 0, 1)); this.cam.updateProjectionMatrix(); }
   }
   recenter() { this.recenterT = 0.45; }
   shake(a = 0.3, t = 0.35) { if (G.settings?.camShake === false) return; this.shakeA = Math.max(this.shakeA, a); this.shakeT = Math.max(this.shakeT, t); }
@@ -127,6 +170,7 @@ export class CameraRig {
     const sens = 0.0052;
     const inv = G.settings?.invertY ? -1 : 1;
     const veh = G.vehicles?.driving;
+    if (veh && G.settings.camView === 'cockpit') { this._cockpit(dt, input, veh); return; }
     if (input.camDX || input.camDY) {
       this.tYaw -= input.camDX * sens;
       this.tPitch = clamp(this.tPitch + input.camDY * sens * 0.8 * inv, -0.3, 1.25);
@@ -160,10 +204,12 @@ export class CameraRig {
 
     // distance et hauteur selon le contexte
     let dist = V.dist * this.zoomMul, pitch = this.pitch, shoulder = V.shoulder, h = V.h;
-    if (veh) { dist = Math.max(dist * 1.15, 5.6) + Math.min(2, Math.abs(veh.speed) * 0.1); h = 1.75; shoulder = 0; }
+    if (veh) { const big = veh.kind === 'car' ? 1.6 : 0; dist = Math.max(dist * 1.15, 5.6 + big) + Math.min(2, Math.abs(veh.speed) * 0.1); h = 1.75 + big * 0.3; shoulder = 0; }
     else if (player.running && player.speed > 4) dist += 0.5;
     if (player.inside) { dist = clamp(dist, 3.6, 5.2); pitch = Math.max(pitch, 1.1); shoulder = 0; }
     if (player.sleeping) { dist = 4.2; pitch = 1.0; shoulder = 0; }
+    // dans le bus (toit masqué) : vue plongeante pour toujours voir Closthène et ses amis
+    if (G.city?.riding) { dist = Math.max(dist, 6.5); pitch = Math.max(pitch, 0.8); shoulder = 0; }
 
     // pivot lissé : suit vite à l'horizontale, plus doucement à la verticale (sauts)
     const px = player.pos.x, pz = player.pos.z, py = player.pos.y + h;
@@ -187,11 +233,11 @@ export class CameraRig {
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch));
     const side = _v.crossVectors(dir, _up).normalize();
     const upv = new THREE.Vector3().crossVectors(side, dir).normalize();
-    let hit = rayBoxes(G.world, this.target, dir, dist, player.inside);
+    let hit = rayBoxes(G.world, this.target, dir, dist, player.inside ? (player.interior || true) : false);
     const o = new THREE.Vector3();
     for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
       o.copy(this.target).addScaledVector(side, a * 0.22).addScaledVector(upv, b * 0.14);
-      hit = Math.min(hit, rayBoxes(G.world, o, dir, dist, player.inside));
+      hit = Math.min(hit, rayBoxes(G.world, o, dir, dist, player.inside ? (player.interior || true) : false));
     }
     const want = Math.max(1.0, Math.min(dist, hit - 0.3));
     // rentre immédiatement si un mur gêne, ressort doucement

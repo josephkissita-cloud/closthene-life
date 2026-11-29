@@ -1,7 +1,7 @@
 // Carte du monde : vue de Massina, lieux, position du joueur, mission ; toucher = point GPS.
 import { G } from '../core/G.js';
 
-const TYPE_COL = { home: '#f2c14e', shop: '#d9622b', job: '#2fb36b', market: '#e07a9a', station: '#4aa3ff', school: '#8a6ad0', health: '#ff5a5a', church: '#f4f4f4', field: '#7ac04a', npc: '#c8b078' };
+const TYPE_COL = { home: '#f2c14e', shop: '#d9622b', job: '#2fb36b', market: '#e07a9a', station: '#4aa3ff', school: '#8a6ad0', health: '#ff5a5a', church: '#f4f4f4', field: '#7ac04a', npc: '#c8b078', city: '#b0b8ff', bus: '#1fd06a', airport: '#7fd4ff' };
 
 export class WorldMap {
   constructor() {
@@ -22,6 +22,7 @@ export class WorldMap {
   toWorld(px, py) { const B = this.B, W = this.cv.width, H = this.cv.height; return { x: B.minX + px / W * (B.maxX - B.minX), z: B.minZ + py / H * (B.maxZ - B.minZ) }; }
   open() {
     if (G.mode !== 'play') return;
+    { const B = this.B, w = 1800, h = Math.round(w * (B.maxZ - B.minZ) / (B.maxX - B.minX)); if (this.cv.width !== w) { this.cv.width = w; this.cv.height = h; } }
     this.isOpen = true; G.mode = 'ui'; this.el.classList.remove('hidden'); this.draw();
     this.legend.innerHTML = Object.values(G.world.places).map((p) => `<button class="chip" data-k="${p.key}" style="border-color:${TYPE_COL[p.type] || '#fff'}">${p.name}</button>`).join('') + '<button class="chip" data-k="__clear">Effacer le GPS</button>';
     this.legend.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
@@ -35,7 +36,7 @@ export class WorldMap {
     const sx = W / (B.maxX - B.minX), sz = H / (B.maxZ - B.minZ);
     c.fillStyle = '#5d7a3c'; c.fillRect(0, 0, W, H);
     for (const r of G.world.mapRects) { const [x, y] = this.toCanvas(r.x0, r.z0); c.fillStyle = r.color; c.fillRect(x, y, (r.x1 - r.x0) * sx, (r.z1 - r.z0) * sz); }
-    c.font = '700 17px Satoshi, sans-serif'; c.textAlign = 'center';
+    c.font = '700 22px Satoshi, sans-serif'; c.textAlign = 'center';
     let si = 0;
     for (const p of Object.values(G.world.places)) {
       const [x, y] = this.toCanvas(p.x, p.z);
@@ -51,7 +52,7 @@ export class WorldMap {
     const P = G.player, [px, py] = this.toCanvas(P.pos.x, P.pos.z);
     c.save(); c.translate(px, py); c.rotate(-P.heading); c.beginPath(); c.moveTo(0, 13); c.lineTo(9, -9); c.lineTo(0, -4); c.lineTo(-9, -9); c.closePath();
     c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#d9622b'; c.lineWidth = 3; c.stroke(); c.restore();
-    c.textAlign = 'left'; c.font = '700 14px Satoshi, sans-serif'; c.fillStyle = '#fff';
+    c.textAlign = 'left'; c.font = '700 20px Satoshi, sans-serif'; c.fillStyle = '#fff';
     c.fillText('Toi (flèche blanche) · Mission (or) · Travail (vert) · GPS (bleu)', 14, H - 14);
   }
 }

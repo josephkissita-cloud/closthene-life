@@ -39,14 +39,14 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
       if (!this.keys[e.code]) {
-        const map = { KeyE: 'act', Space: 'jump', KeyF: 'veh', KeyP: 'phone', KeyM: 'map', KeyI: 'inventory', Escape: 'escape', KeyH: 'horn', KeyV: 'camview', KeyC: 'recenter', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4', Enter: 'act' };
+        const map = { KeyE: 'act', Space: 'jump', KeyF: 'veh', KeyP: 'phone', KeyM: 'map', KeyI: 'inventory', Escape: 'escape', KeyH: 'horn', KeyL: 'lights', KeyG: 'indL', KeyJ: 'indR', KeyK: 'hazard', KeyV: 'camview', KeyC: 'recenter', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4', Enter: 'act' };
         if (map[e.code]) this.trigger(map[e.code]);
       }
       this.keys[e.code] = true;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
     });
     addEventListener('keyup', (e) => { this.keys[e.code] = false; });
-    addEventListener('blur', () => { this.keys = {}; this.btn = { run: false, jump: false, act: false, veh: false }; this.joy.active = false; });
+    addEventListener('blur', () => { this.keys = {}; this.btn = { run: false, jump: false, act: false, veh: false }; this.joy.active = false; this.joy.x = 0; this.joy.y = 0; });
   }
 
   _bindMouse() {

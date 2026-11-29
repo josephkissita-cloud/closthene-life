@@ -1,4 +1,4 @@
-# CLOSTHÈNE LIFE — MY REAL LIFE (Phase 1)
+# CLOSTHÈNE LIFE — MY REAL LIFE (Phase 2)
 
 Jeu 3D de simulation de vie à la troisième personne, en HTML5, JavaScript et Three.js (r170, inclus dans `lib/`). Le joueur incarne Closthène, un étudiant sans argent qui vit chez ses parents à Massina, à Brazzaville.
 
@@ -21,7 +21,10 @@ js/world/world.js     Massina : maison familiale, rues, boutiques, lycée, march
 js/world/sky.js       Ciel dynamique, cycle jour/nuit, coucher de soleil, pluie, délestages
 js/entities/character.js  Personnages articulés et animés (marche, course, saut, assis, sommeil)
 js/entities/player.js     Contrôle du joueur, caméra orbitale, collisions
-js/entities/vehicles.js   Moto conduisible (essence, état, vitesse), voitures et taxis PNJ
+js/entities/vehicles.js   Moto et voitures conduisibles (direction, frein à main, phares, clignotants, cockpit), trafic PNJ
+js/systems/city.js        Bus urbains, bus scolaire de 6h30, avion d'ambiance à l'aéroport
+js/systems/social.js      Relations, appels, messages, groupe « Les amis de Massina », sorties, repas en famille
+js/systems/school.js      Cours au GEG Mfilou, emploi du temps, questions, notes
 js/entities/npcs.js       Famille, voisins, commerçants, passants, policier
 js/systems/economy.js     FCFA, objets, boutiques, vêtements, coiffures, transactions
 js/systems/life.js        Faim, soif, énergie, hygiène, santé, sommeil, événements aléatoires
@@ -48,3 +51,16 @@ La partie est sauvegardée automatiquement en mémoire de session (toutes les 45
 
 ## Phases suivantes
 Phase 2 : emplois et progression. Phase 3 : véhicules et garage. Phase 4 : immobilier. Phase 5 : entreprises. Phase 6 : relations et famille.
+
+## Phase 2 (ajouts)
+- Interface épurée : pastille argent/heure/météo, besoins affichés seulement quand ils baissent, objectif repliable, boutons contextuels (MONTER, DESCENDRE) qui n'apparaissent qu'à proximité.
+- Conduite : voiture de Papa (prêtée selon la relation), voitures d'occasion du parking de Mfilou (essai gratuit puis achat), moto de Junior. Pavé tactile dédié : ◀ ▶, accélérateur, frein/marche arrière, frein à main, klaxon, phares, clignotants, warning, vue cockpit. Essence, état, chocs, réparation et carburant à la station et au garage.
+- Bus : deux lignes Massina – GEG Mfilou – Centre-ville – Aéroport, ticket 150 FCFA, montée et descente aux arrêts. Les jours de semaine, le bus de 6h30 passe à l'arrêt de Massina avec les amis (Emmanuel paie le premier ticket) et les dépose au GEG.
+- Famille et amis persistants avec emplois du temps (lever, repas, école, quartier, fête du samedi), repas du soir à table, appels et messages.
+
+## Lieux réels et lieux fictifs
+- Noms réels utilisés comme décor approximatif (non reproduits fidèlement) : Brazzaville, Massina, Mfilou, le GEG Mfilou, la tour Nabemba, l'aéroport Maya-Maya.
+- Fictifs : toutes les boutiques, le garage, le parking « Auto Occasion Mfilou » et son vendeur, les lignes de bus, les modèles de voitures (génériques, sans marque) et les personnages secondaires.
+
+## Pas encore développé (phases suivantes)
+Trains, voyage en France (chapitre 2), autres quartiers de Brazzaville, métier de taxi, examens officiels. Rien de tout cela n'est affiché comme disponible dans le jeu.

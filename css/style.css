@@ -241,3 +241,100 @@ textarea.code{width:100%;height:90px;background:#0e0906;color:#f2e4d2;border:1px
   .bigmap-box>p{grid-column:2;grid-row:3;margin:0}
   #map-legend{grid-column:2;grid-row:2;max-height:none;margin:0;align-content:flex-start}
 }
+
+/* ================= HUD v2 : interface minimaliste (le personnage reste toujours visible) ================= */
+#hud-top-left{gap:5px;max-width:min(300px,44vw)}
+.status-chip{display:flex;align-items:baseline;gap:10px;background:rgba(15,10,7,.42);border:1px solid rgba(255,226,190,.1);border-radius:99px;padding:4px 12px;color:var(--text);font-family:var(--font-body);cursor:pointer;white-space:nowrap}
+.status-chip .money-chip{font-size:16px}
+.status-chip .money-chip small{font-size:10px}
+.status-chip .time-chip{font-size:13px}
+#needs{display:none;grid-template-columns:repeat(5,auto);gap:6px;background:rgba(15,10,7,.5);padding:5px 8px;border-radius:9px;width:max-content}
+#needs.warn,#needs.open{display:grid}
+#needs.warn:not(.open) .need:not(.low):not(.mid){display:none}
+#needs .need div{width:40px}
+#hud-mission{position:static;display:block;text-align:left;width:auto;max-width:min(290px,44vw);padding:5px 10px;border-radius:9px;background:rgba(15,10,7,.42);border:1px solid rgba(255,226,190,.1);color:var(--text);font-family:var(--font-body);cursor:pointer}
+#hud-mission small,#hud-mission b,#hud-mission .mission-progress{display:none}
+#hud-mission p{font-size:12.5px;line-height:1.3;max-height:2.6em;overflow:hidden}
+#hud-mission #hud-mission-dist{font-size:11px}
+#hud-mission.open{padding:9px 12px;background:var(--surface)}
+#hud-mission.open small{display:block}
+#hud-mission.open b{display:block;font-size:14px}
+#hud-mission.open .mission-progress:not(.hidden){display:block}
+#hud-mission.open p{max-height:none;font-size:13.5px}
+#hud-mission.empty{display:none}
+#hud-top-right{gap:6px}
+#minimap{width:118px;height:118px;cursor:pointer;pointer-events:auto;opacity:.92}
+.icon-btn{position:relative;width:38px;height:38px;background:rgba(15,10,7,.45)}
+.badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--danger);color:#fff;font-size:10px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
+#hud-menu{display:flex;flex-direction:column;gap:6px;padding:8px;pointer-events:auto}
+#hud-menu.hidden{display:none}
+#prompt{bottom:calc(128px + var(--safe-b));padding:7px 14px;font-size:14px;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
+#toasts{top:calc(10px + var(--safe-t));width:min(380px,46vw)}
+.toast{padding:7px 12px;font-size:13px;background:rgba(30,22,16,.82)}
+/* boutons contextuels : AGIR n'apparaît vraiment que lorsqu'il y a quelque chose à faire */
+#tb-act{opacity:.35;transition:opacity .2s}
+#tb-act.ready{opacity:1}
+#tb-veh{display:none}
+#tb-veh.ready{display:block}
+.tbtn{background:rgba(20,14,10,.32)}
+/* tableau de bord */
+#vehicle-hud{right:auto;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));min-width:220px;padding:7px 14px;text-align:center}
+.dash-ind{display:flex;justify-content:space-between;font-style:normal;font-size:11px;color:rgba(255,255,255,.25)}
+.dash-ind i{font-style:normal}
+.dash-ind i.on{color:#ffa220}
+.dash-ind #ind-lights.on{color:#9fd2ff}
+.dash-speed{display:flex;align-items:baseline;justify-content:center;gap:6px}
+#vehicle-hud b{font-size:28px}
+#veh-gear{font-weight:700;color:var(--gold);font-size:14px;margin-left:6px}
+#veh-keys{font-size:10px;margin-top:4px;max-width:300px}
+body.touch #veh-keys{display:none}
+/* pavé de conduite (visible uniquement au volant) */
+#drive-pad{display:none}
+body.driving #drive-pad{display:block}
+body.driving #joy-zone,body.driving #touch-buttons{display:none}
+.dp-left{position:absolute;left:calc(18px + var(--safe-l));bottom:calc(20px + var(--safe-b));display:flex;gap:14px;pointer-events:none}
+.dp-right{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(20px + var(--safe-b));width:210px;height:180px;pointer-events:none}
+.tbtn.dp{position:relative;width:78px;height:78px;font-size:26px}
+.dp-right .tbtn.dp{position:absolute;font-size:12px;line-height:1.15}
+.dp-right .gas{right:0;bottom:0;width:92px;height:92px;background:rgba(47,179,107,.55);border-color:#5fe09a}
+.dp-right .brake{right:104px;bottom:0;background:rgba(229,72,77,.5);border-color:#ff8a8d}
+.dp-right .hb{right:26px;bottom:104px;width:64px;height:64px;font-size:10px}
+.dp-top{position:absolute;left:calc(18px + var(--safe-l));bottom:calc(112px + var(--safe-b));display:flex;flex-wrap:wrap;gap:6px;width:230px;pointer-events:none}
+.tbtn.mini{position:relative;width:auto;height:36px;min-width:46px;border-radius:9px;padding:0 8px;font-size:10px}
+.tbtn.mini.exit{background:rgba(217,98,43,.6)}
+/* emploi du temps (téléphone > École) */
+table.tt{width:100%;border-collapse:collapse;font-size:11px;margin:8px 0}
+table.tt th,table.tt td{border:1px solid rgba(255,255,255,.12);padding:4px 3px;text-align:left}
+table.tt th{color:var(--gold);font-weight:600}
+table.tt tr.today td{background:rgba(242,193,78,.16)}
+/* fils de messages */
+.thread{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:46vh;overflow-y:auto;touch-action:pan-y}
+.msg{max-width:82%;padding:6px 10px;border-radius:12px;font-size:13px;line-height:1.35;background:rgba(255,255,255,.1);align-self:flex-start}
+.msg.me{align-self:flex-end;background:rgba(47,179,107,.4)}
+.msg small{display:block;font-size:10px;color:var(--muted);margin-bottom:2px}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick .btn{font-size:12px;min-height:32px;padding:0 10px}
+.contact{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:rgba(255,255,255,.05);margin-bottom:6px}
+.contact .av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none}
+.contact .grow{flex:1;min-width:0}
+.contact small{display:block;color:var(--muted);font-size:11px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.photos img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px}
+@media (max-width:760px), (max-height:500px){
+  #minimap{width:96px;height:96px}
+  #hud-mission{max-width:min(240px,40vw)}
+  #needs .need div{width:30px}
+  #prompt{bottom:calc(112px + var(--safe-b))}
+  .tbtn.dp{width:68px;height:68px}
+  .dp-right .gas{width:80px;height:80px}
+  .dp-right .brake{right:90px}
+  .dp-top{bottom:calc(100px + var(--safe-b))}
+}
+@media (max-height:500px){
+  #hud-mission{position:static;top:auto;left:auto;width:auto}
+  #vehicle-hud{bottom:calc(8px + var(--safe-b));padding:4px 12px;min-width:190px}
+  #vehicle-hud b{font-size:22px}
+  #prompt{bottom:calc(10px + var(--safe-b))}
+  body.driving #prompt{bottom:calc(84px + var(--safe-b))}
+  .dp-top{bottom:calc(100px + var(--safe-b))}
+}

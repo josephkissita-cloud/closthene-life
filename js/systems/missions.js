@@ -4,7 +4,7 @@ import { G, fmt, clamp, angleLerp } from '../core/G.js';
 import { autosave } from '../core/state.js';
 import { resolveCircle } from '../world/world.js';
 
-const FAMILY = ['maman', 'papa', 'grace', 'junior'];
+const FAMILY = ['maman', 'papa', 'clorene', 'grace', 'junior'];
 const NEIGHBORS = ['ngudi', 'mado', 'tonton', 'nsona', 'malonga', 'chancelvie', 'serge', 'fiston', 'bilongo', 'ibara', 'bertin', 'mavoungou', 'loubaki', 'ngoma', 'nkounkou', 'itoua', 'wewa1', 'wewa2'];
 
 const spot = (k, label) => () => { const s = G.world.spots[k]; return s && { x: s.x, z: s.z, label }; };
@@ -33,7 +33,7 @@ export const MAIN = {
         progress: (d) => [clamp(G.state.stats.earned - d.earn0, 0, 1000), 1000],
         ev: (e, p, d) => G.state.stats.earned - d.earn0 >= 1000 },
       { text: 'Tu as gagné 1 000 FCFA ! Retourne l\'annoncer à Maman.', target: npcT('maman', 'Maman'),
-        talk: { maman: () => ({ text: 'Eeeh ! Mon fils a gagné son premier argent à la sueur de son front ! Matondo na Nzambe. Je suis fière de toi. Écoute : le Directeur Nkounkou est passé. Il veut te voir au lycée pour ta réinscription en Terminale.', choices: [{ t: 'Merci Maman. J\'irai le voir.', fn: () => G.missions.next() }] }) } },
+        talk: { maman: () => ({ text: 'Eeeh ! Mon fils a gagné son premier argent à la sueur de son front ! Matondo na Nzambe. Je suis fière de toi. Écoute : le Directeur Nkounkou est passé. Il veut te voir au GEG Mfilou pour ta réinscription en Terminale.', choices: [{ t: 'Merci Maman. J\'irai le voir.', fn: () => G.missions.next() }] }) } },
     ],
     complete: () => { G.state.stats.reputation += 5; },
     nextMain: 'ch1_m2',
@@ -46,9 +46,9 @@ export const MAIN = {
       { text: 'Réunis 5 000 FCFA et paie l\'inscription au Directeur.', target: npcT('nkounkou', 'Directeur Nkounkou'),
         progress: () => [Math.min(G.state.money, 5000), 5000],
         talk: { nkounkou: () => G.state.money >= 5000
-          ? { text: 'Tu as les 5 000 FCFA ? Très bien, c\'est sérieux ça.', choices: [{ t: 'Payer 5 000 FCFA', fn: () => { if (G.economy.spend(5000, 'Inscription au Lycée de Massina')) { G.state.flags.enrolled = true; G.ui.toast('Inscription payée. Te voilà élève en Terminale !', 'good'); G.missions.next(); } } }, { t: 'Plus tard', fn: null }] }
+          ? { text: 'Tu as les 5 000 FCFA ? Très bien, c\'est sérieux ça.', choices: [{ t: 'Payer 5 000 FCFA', fn: () => { if (G.economy.spend(5000, 'Inscription au GEG Mfilou')) { G.state.flags.enrolled = true; G.ui.toast('Inscription payée. Te voilà élève en Terminale !', 'good'); G.missions.next(); } } }, { t: 'Plus tard', fn: null }] }
           : { text: `Il te manque encore ${fmt(5000 - G.state.money)} FCFA, mon garçon. Travaille dur.`, choices: [{ t: 'D\'accord.', fn: null }] } } },
-      { text: 'Assiste à un cours au lycée (lundi au vendredi, 7h – 16h). Entre dans la salle de classe.', target: spot('classroom', 'Salle de classe'), ev: (e) => e === 'class' },
+      { text: 'Assiste à un cours au GEG Mfilou (lundi au vendredi, 7h – 12h30) : assieds-toi à ta place dans la salle de Terminale.', target: spot('classroom', 'Salle de classe'), ev: (e) => e === 'class' },
     ],
     complete: () => { G.state.stats.education = Math.min(100, G.state.stats.education + 10); G.state.stats.reputation += 5; },
     nextMain: 'ch1_m3',
@@ -76,9 +76,9 @@ export const SIDE = {
   malonga: { npc: 'malonga', title: 'La chèvre de Papa Malonga', desc: 'Retrouve Bijou, la chèvre de Papa Malonga, près du terrain de foot, et ramène-la.', reward: '500 FCFA, Force +2',
     offer: 'Ma chèvre Bijou s\'est encore enfuie ! On l\'a vue près du terrain de foot, à l\'ouest. Ramène-la-moi, je te donne 500 FCFA.',
     target: () => { const gt = G.missions.goat; if (!gt) return null; return gt.following ? npcT('malonga', 'Papa Malonga')() : { x: gt.mesh.position.x, z: gt.mesh.position.z, label: 'Bijou la chèvre' }; } },
-  junior: { npc: 'junior', title: 'La moto de Ya Junior', desc: 'Récupère le bidon d\'essence de Junior chez Tonton Mbemba, au garage.', reward: 'Junior te prête sa moto',
+  junior: { npc: 'junior', title: 'La moto de Junior', desc: 'Récupère le bidon d\'essence de Junior chez Tonton Mbemba, au garage.', reward: 'Junior te prête sa moto',
     offer: 'Ma moto, c\'est ma vie, ndeko. Mais rends-moi un service : Tonton Mbemba garde mon bidon d\'essence au garage. Ramène-le-moi et je te prête la moto.',
-    target: () => (G.economy.has('bidon') ? npcT('junior', 'Ya Junior')() : npcT('tonton', 'Tonton Mbemba (bidon)')()) },
+    target: () => (G.economy.has('bidon') ? npcT('junior', 'Junior')() : npcT('tonton', 'Tonton Mbemba (bidon)')()) },
 };
 
 export class Missions {
@@ -116,7 +116,7 @@ export class Missions {
     G.ui.chapter('Mission accomplie', m.title, m.reward);
     S.main = m.nextMain; S.step = 0; S.data = {};
     if (S.main) { setTimeout(() => { G.ui.toast('Nouvelle mission : ' + MAIN[S.main].title, 'good'); this.step.start?.(S.data); this.event('check'); }, 3800); }
-    else { G.state.flags.ch1done = true; setTimeout(() => G.ui.chapter('Fin du Chapitre 1', 'Ma vie à Massina', 'Continue à vivre librement à Massina. Chapitre 2 : bientôt.'), 4200); G.ui.sms('Ya Junior', 'Bravo ndeko, tout le quartier parle de toi maintenant !'); }
+    else { G.state.flags.ch1done = true; setTimeout(() => G.ui.chapter('Fin du Chapitre 1', 'Ma vie à Massina', 'Continue à vivre librement à Massina. Chapitre 2 : bientôt.'), 4200); G.ui.sms('Junior', 'Bravo ndeko, tout le quartier parle de toi maintenant !'); }
     autosave('mission terminée');
   }
   event(name, payload) {
@@ -138,7 +138,7 @@ export class Missions {
     }
     if (side.nsona === 'active' && npc.id === 'nsona' && G.economy.has('pain')) out.unshift({ t: 'Donner le pain', fn: () => { G.economy.addItem('pain', -1); this.doneSide('nsona'); G.economy.earn(400, 'Récompense de Grand-mère Nsona'); G.state.stats.reputation += 3; G.dialogue.show({ name: npc.name, text: 'Nzambe apambola yo, mon enfant ! Que Dieu te bénisse. Tiens, prends ça pour toi.', choices: [{ t: 'Matondo, Mama.', fn: null }] }); } });
     if (side.junior === 'active' && npc.id === 'tonton' && !G.economy.has('bidon')) out.unshift({ t: 'Récupérer le bidon de Junior', fn: () => { G.economy.addItem('bidon', 1); G.audio?.pickup(); G.dialogue.show({ name: npc.name, text: 'Ah, c\'est Junior qui t\'envoie ? Tiens, son bidon. Et dis-lui qu\'il me doit toujours la réparation de son frein !', choices: [{ t: 'Je lui dirai.', fn: null }] }); } });
-    if (side.junior === 'active' && npc.id === 'junior' && G.economy.has('bidon')) out.unshift({ t: 'Donner le bidon', fn: () => { G.economy.addItem('bidon', -1); const ms = G.state.vehicles.moto; ms.borrowed = true; ms.fuel = Math.min(100, ms.fuel + 40); this.doneSide('junior'); G.dialogue.show({ name: npc.name, text: 'Merci ndeko ! Tiens, voilà les clés. Tu peux prendre ma moto quand tu veux, mais fais le plein et ne la casse pas ! Elle est garée devant la maison.', choices: [{ t: 'Merci Ya Junior !', fn: () => G.ui.toast('Approche-toi de la moto et appuie sur MONTER (F) pour conduire.', 'good') }] }); } });
+    if (side.junior === 'active' && npc.id === 'junior' && G.economy.has('bidon')) out.unshift({ t: 'Donner le bidon', fn: () => { G.economy.addItem('bidon', -1); const ms = G.state.vehicles.moto; ms.borrowed = true; ms.fuel = Math.min(100, ms.fuel + 40); this.doneSide('junior'); G.dialogue.show({ name: npc.name, text: 'Merci ndeko ! Tiens, voilà les clés. Tu peux prendre ma moto quand tu veux, mais fais le plein et ne la casse pas ! Elle est garée devant la maison.', choices: [{ t: 'Merci Junior !', fn: () => G.ui.toast('Approche-toi de la moto et appuie sur MONTER (F) pour conduire.', 'good') }] }); } });
     if (side.malonga === 'active' && npc.id === 'malonga') out.push({ t: 'Où est ta chèvre ?', fn: () => G.dialogue.show({ name: npc.name, text: 'Elle broute près du terrain de foot, vers l\'église. Approche-toi doucement et attrape-la.', choices: [{ t: 'J\'y vais.', fn: null }] }) });
     return out;
   }

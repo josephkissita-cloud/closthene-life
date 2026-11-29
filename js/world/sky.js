@@ -107,6 +107,7 @@ export class SkySystem {
     if (W) {
       W.windowLit.emissiveIntensity = night * 1.4;
       for (const m of W.lampMats) m.emissiveIntensity = night * 3;
+      if (W.towerMats) for (const m of W.towerMats) m.emissiveIntensity = night * 1.15;
       for (const l of W.interiorLights) l.intensity = night * 10 + (l === W.house.light && G.player?.inside ? 28 : 0);
       if (G.player?.inside) this.hemi.intensity += 0.55;
       // drapeau qui flotte

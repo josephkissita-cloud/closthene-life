@@ -19,7 +19,7 @@ export function newGameState(appearance) {
     player: { x: 24.3, z: 25.6, h: Math.PI, inVehicle: null },
     money: 0,
     day: 1,
-    time: 6.5,
+    time: 6.05,
     weather: 'clair',
     weatherTimer: 3,
     needs: { faim: 62, soif: 55, energie: 88, hygiene: 45, sante: 100 },
@@ -27,12 +27,13 @@ export function newGameState(appearance) {
     inventory: { },
     wardrobe: { tops: [{ top: 'tshirt', color: '#2f6fb3' }, { top: 'tshirt', color: '#c23b2a' }], hats: [], glasses: false, watch: false },
     transactions: [],
-    messages: [{ from: 'Maman', text: 'Closthène, lève-toi mon fils, le soleil est déjà dehors.', day: 1, time: 6.4 }],
+    messages: [{ from: 'Maman', text: 'Closthène, lève-toi mon fils, le soleil est déjà dehors.', day: 1, time: 6.0 }],
     flags: { asleep: true },
     rel: { },
     missions: { main: 'ch1_m1', step: 0, data: {}, done: [], side: {} },
     jobs: { cooldowns: {} },
-    vehicles: { moto: { owned: false, borrowed: false, x: 9.5, z: 22.5, h: Math.PI / 2, fuel: 35, cond: 92 } },
+    vehicles: { moto: { owned: false, borrowed: false, x: 9.5, z: 22.5, h: Math.PI / 2, fuel: 35, cond: 92 }, cars: [] },
+    social: {}, school: {}, city: {},
     meals: { },
     coins: [],
     coinsDay: 0,
@@ -79,7 +80,7 @@ export function validate(obj) {
   const base = newGameState(obj.appearance || {});
   // fusion douce pour compatibilité ascendante
   for (const k of Object.keys(base)) if (obj[k] === undefined) obj[k] = base[k];
-  for (const k of ['needs', 'stats', 'missions', 'jobs', 'vehicles', 'wardrobe']) obj[k] = { ...base[k], ...obj[k] };
+  for (const k of ['needs', 'stats', 'missions', 'jobs', 'vehicles', 'wardrobe', 'social', 'school', 'city']) obj[k] = { ...base[k], ...obj[k] };
   return obj;
 }
 
