@@ -39,7 +39,7 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
       if (!this.keys[e.code]) {
-        const map = { KeyE: 'act', Space: 'jump', KeyF: 'veh', KeyP: 'phone', KeyM: 'map', KeyI: 'inventory', Escape: 'escape', KeyH: 'horn', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4', Enter: 'act' };
+        const map = { KeyE: 'act', Space: 'jump', KeyF: 'veh', KeyP: 'phone', KeyM: 'map', KeyI: 'inventory', Escape: 'escape', KeyH: 'horn', KeyV: 'camview', KeyC: 'recenter', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4', Enter: 'act' };
         if (map[e.code]) this.trigger(map[e.code]);
       }
       this.keys[e.code] = true;
@@ -62,9 +62,24 @@ export class Input {
     // Caméra : n'importe quel doigt posé sur le canvas
     c.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse') this.camPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      // double-tap sur l'écran = replacer la caméra derrière Closthène
+      const now = performance.now();
+      if (e.pointerType !== 'mouse' && now - (this._lastTap || 0) < 300 && Math.hypot(e.clientX - this._tapX, e.clientY - this._tapY) < 40) { this.trigger('recenter'); this._lastTap = 0; }
+      else { this._lastTap = now; this._tapX = e.clientX; this._tapY = e.clientY; }
     });
+    c.addEventListener('dblclick', () => this.trigger('recenter'));
     addEventListener('pointermove', (e) => {
       const p = this.camPointers.get(e.pointerId);
+      // pincer à deux doigts = zoom
+      if (p && e.pointerType !== 'mouse' && this.camPointers.size >= 2) {
+        const ids = [...this.camPointers.keys()].slice(0, 2);
+        const a = this.camPointers.get(ids[0]), b = this.camPointers.get(ids[1]);
+        const before = Math.hypot(a.x - b.x, a.y - b.y);
+        p.x = e.clientX; p.y = e.clientY;
+        const after = Math.hypot(a.x - b.x, a.y - b.y);
+        if (before > 10) this.zoom += (before - after) * 0.02;
+        return;
+      }
       if (p) {
         const s = (G.settings?.camSens ?? 1) * (e.pointerType === 'mouse' ? 1 : 1.6);
         this.camDX += (e.clientX - p.x) * s; this.camDY += (e.clientY - p.y) * s;

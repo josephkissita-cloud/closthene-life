@@ -25,7 +25,7 @@ const $ = (id) => document.getElementById(id);
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
 
-G.settings = { quality: isTouch ? 'low' : 'medium', musicVol: 0.45, sfxVol: 0.8, camSens: 1, showFps: false, invertY: false, touch: 'auto', music: true };
+G.settings = { quality: isTouch ? 'low' : 'medium', musicVol: 0.45, sfxVol: 0.8, camSens: 1, showFps: false, invertY: false, touch: 'auto', music: true, camView: 'normale', camShake: true };
 G.started = false;
 
 async function loadStep(p, txt) { $('load-fill').style.width = p + '%'; $('load-text').textContent = txt; await frame(); }
@@ -122,7 +122,7 @@ export const Game = {
     G.vehicles.readState();
     if (state.player.inVehicle === 'moto') { G.vehicles.moto.pos.set(state.player.x, 0, state.player.z); G.vehicles.enter(); }
     G.jobs.active = null; G.missions.syncGoat(); G.life.syncCoins(); G.dialogue.close();
-    G.cam.first = true; G.cam.yaw = P.heading + Math.PI;
+    G.cam.snapBehind(P.heading);
     $('menu').classList.add('hidden'); $('creator').classList.add('hidden'); $('hud').classList.remove('hidden');
     G.mode = 'play'; G.paused = false; this.view = 'play';
     this.applyTouch();
@@ -150,6 +150,10 @@ function update(dt) {
     if (I.consume('escape')) { if (G.phone.isOpen) G.phone.close(); else if (G.map.isOpen) G.map.close(); else if (G.ui.modalOpen) G.ui.closeModal(); else if (G.dialogue.open) G.dialogue.close(); else G.menus.pause(); }
     if (G.mode === 'play') {
       if (I.consume('phone')) G.phone.open(); else if (I.consume('map')) G.map.open(); else if (I.consume('inventory')) G.ui.openInventory();
+    }
+    if (G.mode === 'play' || G.mode === 'dialogue') {
+      if (I.consume('camview')) G.cam.cycleView();
+      if (I.consume('recenter')) G.cam.recenter();
     }
     G.dialogue.update(I);
     if (!G.paused) {

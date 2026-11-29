@@ -40,8 +40,8 @@ js/ui/ui.js, phone.js, map.js, menus.js   HUD, téléphone, carte du monde, menu
 - Téléphone : banque, missions, carte, SMS, profil, garage, boutique en ligne, sauvegarde et paramètres.
 
 ## Commandes
-- PC : ZQSD ou WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour agir, F pour monter ou descendre, souris pour la caméra, P pour le téléphone, H pour le klaxon, M pour la carte, I pour l'inventaire, Échap pour la pause.
-- Android : joystick à gauche, boutons COURIR, SAUTER, MONTER/DESCENDRE et AGIR à droite, glisser sur l'écran pour tourner la caméra.
+- PC : ZQSD ou WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour agir, F pour monter ou descendre, souris pour la caméra, P pour le téléphone, H pour le klaxon, V pour changer de vue, C ou double-clic pour replacer la caméra, M pour la carte, I pour l'inventaire, Échap pour la pause.
+- Android : joystick à gauche, boutons COURIR, SAUTER, MONTER/DESCENDRE et AGIR à droite, glisser sur l'écran pour tourner la caméra, pincer pour zoomer, double-tap pour replacer la caméra derrière Closthène et bouton VUE pour passer de la vue proche (épaule) à normale ou large.
 
 ## Sauvegarde
 La partie est sauvegardée automatiquement en mémoire de session (toutes les 45 s et à chaque événement important). Pour la conserver d'une visite à l'autre, utilisez Téléphone > Sauvegarde pour copier un code ou télécharger un fichier .json, puis Continuer > Charger. Le stockage localStorage n'est pas utilisé, car il est bloqué dans l'environnement de publication. On pourra l'activer facilement en auto-hébergement, dans `js/core/state.js`.

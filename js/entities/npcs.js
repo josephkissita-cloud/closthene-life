@@ -228,7 +228,7 @@ export class NPCManager {
     n.speed = sp;
   }
   _hitByPlayer(n, mv) {
-    n.knocked = 3; G.audio?.thud(); mv.speed *= 0.4;
+    n.knocked = 3; G.audio?.thud(); G.cam?.shake(0.25, 0.3); mv.speed *= 0.4;
     G.state.stats.reputation = Math.max(-100, G.state.stats.reputation - 5);
     G.ui.bubble(n, 'Aïe ! Il m\'a renversé !', 3);
     const police = this.byId.mavoungou;

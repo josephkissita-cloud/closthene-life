@@ -129,7 +129,7 @@ export class Vehicles {
       const ox = m.pos.x, oz = m.pos.z;
       m.pos.x += Math.sin(m.heading) * m.speed * dt; m.pos.z += Math.cos(m.heading) * m.speed * dt;
       if (resolveCircle(G.world, m.pos, 0.6, 0.3) && Math.abs(m.speed) > 4) {
-        ms.cond = Math.max(0, ms.cond - Math.abs(m.speed) * 0.7); G.audio?.thud();
+        ms.cond = Math.max(0, ms.cond - Math.abs(m.speed) * 0.7); G.audio?.thud(); G.cam?.shake(clamp(Math.abs(m.speed) * 0.04, 0.12, 0.5), 0.4);
         G.ui.toast(`Choc ! État de la moto : ${Math.round(ms.cond)}%`, 'bad'); m.speed *= -0.25;
         G.state.needs.sante = Math.max(0, G.state.needs.sante - 3);
       }
@@ -175,7 +175,7 @@ export class Vehicles {
         if (rel > 3 && !P._hitCd) {
           P._hitCd = true; setTimeout(() => (P._hitCd = false), 1500);
           G.state.needs.sante = Math.max(0, G.state.needs.sante - (this.driving ? 10 : 18));
-          G.audio?.thud(); P.knock = 0.6; G.ui.toast('Aïe ! Tu as été heurté par un véhicule. Fais attention en traversant.', 'bad');
+          G.audio?.thud(); P.knock = 0.6; G.cam?.shake(0.35, 0.4); G.ui.toast('Aïe ! Tu as été heurté par un véhicule. Fais attention en traversant.', 'bad');
           G.ui?.bubbleAt(v.x, 2.4, v.z, 'Regarde où tu marches !');
         }
       }

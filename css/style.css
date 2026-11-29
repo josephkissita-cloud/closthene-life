@@ -136,6 +136,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 #tb-act{right:0;bottom:0}
 #tb-jump{right:94px;bottom:0}
 #tb-run{right:100px;bottom:80px}
+#tb-cam{right:150px;bottom:150px;width:46px;height:46px;font-size:10px}
 #tb-veh{right:8px;bottom:100px;font-size:11px;letter-spacing:0}
 
 /* Dialogue */

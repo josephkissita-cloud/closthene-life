@@ -66,7 +66,7 @@ export class Player {
     // saut
     if (canMove && input.consume('jump') && this.onGround && !this.carrying) { this.vy = 4.8; this.onGround = false; G.audio?.jump(); G.state.needs.energie = Math.max(0, G.state.needs.energie - 0.3); }
     this.vy -= 13 * dt; this.pos.y += this.vy * dt;
-    if (this.pos.y <= 0) { if (!this.onGround && this.vy < -3) G.audio?.land(); this.pos.y = 0; this.vy = 0; this.onGround = true; }
+    if (this.pos.y <= 0) { if (!this.onGround && this.vy < -3) { G.audio?.land(); G.cam?.shake(0.08, 0.18); } this.pos.y = 0; this.vy = 0; this.onGround = true; }
     const ox = this.pos.x, oz = this.pos.z;
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
     resolveCircle(G.world, this.pos, 0.3, this.pos.y);
@@ -90,34 +90,131 @@ export class Player {
   _roof() { const r = G.world.house.roof; const want = !this.inside; if (r.visible !== want) r.visible = want; }
 }
 
+// Caméra à la troisième personne : épaule, lissage, recentrage, collisions multi-rayons,
+// FOV dynamique, secousses, 3 vues (proche / normale / large).
+export const CAM_VIEWS = {
+  proche:  { name: 'Proche',  dist: 3.0, h: 1.55, shoulder: 0.55, pitch: 0.18 },
+  normale: { name: 'Normale', dist: 4.6, h: 1.5,  shoulder: 0.38, pitch: 0.28 },
+  large:   { name: 'Large',   dist: 7.2, h: 1.45, shoulder: 0.0,  pitch: 0.42 },
+};
+const VIEW_ORDER = ['proche', 'normale', 'large'];
+const _v = new THREE.Vector3(), _r = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+
 export class CameraRig {
   constructor(camera) {
-    this.cam = camera; this.yaw = Math.PI * 0.75; this.pitch = 0.42; this.dist = 5.6;
+    this.cam = camera;
+    this.yaw = Math.PI * 0.75; this.pitch = 0.28;   // valeurs affichées (lissées)
+    this.tYaw = this.yaw; this.tPitch = this.pitch; // valeurs visées
+    this.zoomMul = 1; this.curD = 4.6;
     this.idle = 0; this.cur = new THREE.Vector3(); this.target = new THREE.Vector3();
-    this.first = true;
+    this.pivot = new THREE.Vector3(); this.look = new THREE.Vector3();
+    this.first = true; this.shakeT = 0; this.shakeA = 0; this.baseFov = camera.fov;
+    this.recenterT = 0;
   }
+  get view() { return CAM_VIEWS[G.settings?.camView] || CAM_VIEWS.normale; }
+  cycleView() {
+    const k = G.settings.camView || 'normale';
+    G.settings.camView = VIEW_ORDER[(VIEW_ORDER.indexOf(k) + 1) % VIEW_ORDER.length];
+    this.zoomMul = 1;
+    G.ui?.toast(`Caméra : vue ${this.view.name.toLowerCase()}`);
+  }
+  recenter() { this.recenterT = 0.45; }
+  shake(a = 0.3, t = 0.35) { if (G.settings?.camShake === false) return; this.shakeA = Math.max(this.shakeA, a); this.shakeT = Math.max(this.shakeT, t); }
+  snapBehind(h) { this.tYaw = this.yaw = h + Math.PI; this.tPitch = this.pitch = this.view.pitch; this.first = true; }
+
   update(dt, input, player) {
+    const V = this.view;
     const sens = 0.0052;
     const inv = G.settings?.invertY ? -1 : 1;
-    if (input.camDX || input.camDY) { this.yaw -= input.camDX * sens; this.pitch = clamp(this.pitch + input.camDY * sens * 0.8 * inv, 0.05, 1.25); this.idle = 0; }
-    else this.idle += dt;
-    if (input.zoom) this.dist = clamp(this.dist + input.zoom * 0.6, 2.4, 10);
     const veh = G.vehicles?.driving;
-    // suivi automatique derrière le joueur après un moment sans toucher la caméra
-    if (veh && this.idle > 0.8 && Math.abs(veh.speed) > 1) this.yaw = angleLerp(this.yaw, veh.heading + Math.PI, clamp(dt * 2.2, 0, 1));
-    else if (!veh && this.idle > 2 && player.speed > 1.5 && G.mode === 'play') this.yaw = angleLerp(this.yaw, player.heading + Math.PI, clamp(dt * 0.7, 0, 1));
-    let dist = veh ? Math.max(this.dist, 6.5) : this.dist, pitch = this.pitch;
-    if (player.inside) { dist = Math.min(dist, 6.2); pitch = Math.max(pitch, 1.18); }
-    if (player.sleeping) { dist = 4.2; pitch = 1.0; }
-    this.target.set(player.pos.x, player.pos.y + (veh ? 1.6 : 1.45), player.pos.z);
+    if (input.camDX || input.camDY) {
+      this.tYaw -= input.camDX * sens;
+      this.tPitch = clamp(this.tPitch + input.camDY * sens * 0.8 * inv, -0.3, 1.25);
+      this.idle = 0; this.recenterT = 0;
+    } else this.idle += dt;
+    if (input.zoom) this.zoomMul = clamp(this.zoomMul * (1 + input.zoom * 0.12), 0.55, 2.0);
+
+    // recentrage demandé (double-tap / touche C)
+    if (this.recenterT > 0) {
+      this.recenterT -= dt;
+      const h = (veh ? veh.heading : player.heading) + Math.PI;
+      this.tYaw = angleLerp(this.tYaw, h, clamp(dt * 9, 0, 1));
+      this.tPitch = lerp(this.tPitch, V.pitch, clamp(dt * 9, 0, 1));
+    }
+    // suivi automatique derrière le joueur quand on ne touche pas la caméra
+    if (veh && this.idle > 0.8 && Math.abs(veh.speed) > 1) {
+      const k = clamp(dt * (1.2 + Math.abs(veh.speed) * 0.12), 0, 1);
+      this.tYaw = angleLerp(this.tYaw, veh.heading + (veh.speed < 0 ? 0 : Math.PI), k);
+      this.tPitch = lerp(this.tPitch, Math.max(V.pitch, 0.22), k * 0.5);
+    } else if (!veh && this.idle > 1.2 && player.speed > 1.2 && G.mode === 'play') {
+      // ne recentre que si le joueur avance dans le sens de la caméra (pas en reculant vers elle)
+      const fwdDot = Math.cos(player.heading + Math.PI - this.tYaw);
+      if (fwdDot > -0.3) this.tYaw = angleLerp(this.tYaw, player.heading + Math.PI, clamp(dt * (0.5 + player.speed * 0.12), 0, 1));
+    }
+    if (!this.tYaw && this.tYaw !== 0) this.tYaw = 0;
+
+    // lissage des angles (inertie douce, sans retard gênant)
+    if (this.first) { this.yaw = this.tYaw; this.pitch = this.tPitch; }
+    this.yaw = angleLerp(this.yaw, this.tYaw, clamp(dt * 16, 0, 1));
+    this.pitch = lerp(this.pitch, this.tPitch, clamp(dt * 16, 0, 1));
+
+    // distance et hauteur selon le contexte
+    let dist = V.dist * this.zoomMul, pitch = this.pitch, shoulder = V.shoulder, h = V.h;
+    if (veh) { dist = Math.max(dist * 1.15, 5.6) + Math.min(2, Math.abs(veh.speed) * 0.1); h = 1.75; shoulder = 0; }
+    else if (player.running && player.speed > 4) dist += 0.5;
+    if (player.inside) { dist = clamp(dist, 3.6, 5.2); pitch = Math.max(pitch, 1.1); shoulder = 0; }
+    if (player.sleeping) { dist = 4.2; pitch = 1.0; shoulder = 0; }
+
+    // pivot lissé : suit vite à l'horizontale, plus doucement à la verticale (sauts)
+    const px = player.pos.x, pz = player.pos.z, py = player.pos.y + h;
+    if (this.first) this.pivot.set(px, py, pz);
+    const kh = clamp(dt * (veh ? 14 : 18), 0, 1), kv = clamp(dt * 7, 0, 1);
+    this.pivot.x += (px - this.pivot.x) * kh; this.pivot.z += (pz - this.pivot.z) * kh;
+    this.pivot.y += (py - this.pivot.y) * kv;
+
+    // décalage d'épaule (à droite de l'écran)
+    _r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)).multiplyScalar(shoulder);
+    this.target.copy(this.pivot).add(_r);
+
+    // regard légèrement devant le joueur quand il bouge
+    const spd = veh ? veh.speed : player.speed;
+    const hd = veh ? veh.heading : player.heading;
+    const ahead = clamp(spd * (veh ? 0.12 : 0.08), -1, veh ? 2.2 : 0.6);
+    this.look.copy(this.target);
+    this.look.x += Math.sin(hd) * ahead; this.look.z += Math.cos(hd) * ahead;
+
+    // collisions : 5 rayons (centre + coins du plan proche) -> on garde le plus court
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch));
-    const hit = rayBoxes(G.world, this.target, dir, dist, player.inside);
-    const d = Math.max(1.2, Math.min(dist, hit - 0.25));
-    const want = this.target.clone().addScaledVector(dir, d);
-    if (want.y < 0.4) want.y = 0.4;
-    if (this.first) { this.cur.copy(want); this.first = false; }
-    this.cur.lerp(want, clamp(dt * 10, 0, 1));
+    const side = _v.crossVectors(dir, _up).normalize();
+    const upv = new THREE.Vector3().crossVectors(side, dir).normalize();
+    let hit = rayBoxes(G.world, this.target, dir, dist, player.inside);
+    const o = new THREE.Vector3();
+    for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      o.copy(this.target).addScaledVector(side, a * 0.22).addScaledVector(upv, b * 0.14);
+      hit = Math.min(hit, rayBoxes(G.world, o, dir, dist, player.inside));
+    }
+    const want = Math.max(1.0, Math.min(dist, hit - 0.3));
+    // rentre immédiatement si un mur gêne, ressort doucement
+    if (this.first || want < this.curD) this.curD = want; else this.curD = lerp(this.curD, want, clamp(dt * 3, 0, 1));
+    const pos = _v.copy(this.target).addScaledVector(dir, this.curD);
+    if (pos.y < 0.35) pos.y = 0.35;
+    if (this.first) { this.cur.copy(pos); this.first = false; }
+    this.cur.lerp(pos, clamp(dt * 22, 0, 1));
     this.cam.position.copy(this.cur);
-    this.cam.lookAt(this.target);
+
+    // secousses (choc, atterrissage)
+    if (this.shakeT > 0) {
+      this.shakeT -= dt;
+      const a = this.shakeA * clamp(this.shakeT / 0.35, 0, 1);
+      this.cam.position.x += (Math.random() - 0.5) * a; this.cam.position.y += (Math.random() - 0.5) * a; this.cam.position.z += (Math.random() - 0.5) * a;
+      if (this.shakeT <= 0) this.shakeA = 0;
+    }
+    this.cam.lookAt(this.look);
+
+    // champ de vision dynamique (course, vitesse de la moto)
+    let fov = this.baseFov;
+    if (veh) fov += clamp(Math.abs(veh.speed) * 0.8, 0, 13);
+    else if (player.running && player.speed > 4) fov += 5;
+    if (Math.abs(this.cam.fov - fov) > 0.05) { this.cam.fov = lerp(this.cam.fov, fov, clamp(dt * 4, 0, 1)); this.cam.updateProjectionMatrix(); }
   }
 }

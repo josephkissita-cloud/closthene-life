@@ -65,12 +65,15 @@ export class Menus {
       <div class="settings-row"><label>Musique</label><input type="range" min="0" max="1" step="0.05" value="${s.musicVol}" data-r="musicVol"></div>
       <div class="settings-row"><label>Effets sonores</label><input type="range" min="0" max="1" step="0.05" value="${s.sfxVol}" data-r="sfxVol"></div>
       <div class="settings-row"><label>Sensibilité caméra</label><input type="range" min="0.3" max="2.5" step="0.1" value="${s.camSens}" data-r="camSens"></div>
+      <div class="settings-row"><label>Vue caméra</label><div class="opt-row">${['proche', 'normale', 'large'].map((q) => `<button class="chip ${s.camView === q ? 'on' : ''}" data-cv="${q}">${{ proche: 'Proche (épaule)', normale: 'Normale', large: 'Large' }[q]}</button>`).join('')}</div></div>
+      <div class="settings-row"><label>Secousses de caméra</label><button class="chip ${s.camShake ? 'on' : ''}" data-b="camShake">${s.camShake ? 'Oui' : 'Non'}</button></div>
       <div class="settings-row"><label>Commandes tactiles</label><div class="opt-row">${['auto', 'on', 'off'].map((q) => `<button class="chip ${s.touch === q ? 'on' : ''}" data-t="${q}">${{ auto: 'Auto', on: 'Toujours', off: 'Jamais' }[q]}</button>`).join('')}</div></div>
       <div class="settings-row"><label>Inverser l'axe vertical</label><button class="chip ${s.invertY ? 'on' : ''}" data-b="invertY">${s.invertY ? 'Oui' : 'Non'}</button></div>
       <div class="settings-row"><label>Afficher les FPS</label><button class="chip ${s.showFps ? 'on' : ''}" data-b="showFps">${s.showFps ? 'Oui' : 'Non'}</button></div>
       <div class="settings-row"><label>Musique rumba</label><button class="chip ${s.music ? 'on' : ''}" data-b="music">${s.music ? 'Activée' : 'Coupée'}</button></div>`;
     G.ui.modal('Paramètres', html, (body) => {
       body.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { s.quality = b.dataset.q; G.game.applySettings(true); G.ui.rerender(() => this.settings()); }));
+      body.querySelectorAll('[data-cv]').forEach((b) => b.addEventListener('click', () => { s.camView = b.dataset.cv; if (G.cam) G.cam.zoomMul = 1; G.game.applySettings(); G.ui.rerender(() => this.settings()); }));
       body.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { s.touch = b.dataset.t; G.game.applySettings(); G.ui.rerender(() => this.settings()); }));
       body.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { s[b.dataset.b] = !s[b.dataset.b]; G.game.applySettings(); G.ui.rerender(() => this.settings()); }));
       body.querySelectorAll('[data-r]').forEach((r) => r.addEventListener('input', () => { s[r.dataset.r] = +r.value; G.game.applySettings(); }));
@@ -82,6 +85,7 @@ export class Menus {
       <div class="list">
         <div class="item"><div class="grow"><b>Joystick (moitié gauche)</b><small>Pose le pouce n'importe où à gauche pour marcher. Pousse à fond pour courir. En moto : avant = accélérer, arrière = freiner.</small></div></div>
         <div class="item"><div class="grow"><b>Glisser à droite</b><small>Tourner la caméra autour de Closthène.</small></div></div>
+        <div class="item"><div class="grow"><b>Pincer à deux doigts · double-tap · bouton VUE</b><small>Zoom · replacer la caméra derrière · changer de vue (proche, normale, large)</small></div></div>
         <div class="item"><div class="grow"><b>AGIR</b><small>Parler, manger, dormir, acheter, travailler (maintenir pour laver une voiture).</small></div></div>
         <div class="item"><div class="grow"><b>COURIR · SAUTER · MONTER/DESCENDRE</b><small>Courir (bascule), sauter, monter sur la moto ou en descendre.</small></div></div>
       </div>
@@ -91,6 +95,7 @@ export class Menus {
         <div class="item"><div class="grow"><b>E ou Entrée</b><small>Agir / parler · 1-4 : choix de dialogue</small></div></div>
         <div class="item"><div class="grow"><b>F</b><small>Monter / descendre de la moto · H : klaxon</small></div></div>
         <div class="item"><div class="grow"><b>Souris (clic + glisser) · molette</b><small>Caméra · zoom</small></div></div>
+        <div class="item"><div class="grow"><b>V · C · double-clic</b><small>Changer de vue · replacer la caméra derrière Closthène</small></div></div>
         <div class="item"><div class="grow"><b>P · M · I · Échap</b><small>Téléphone · Carte · Inventaire · Pause</small></div></div>
       </div>`);
   }
